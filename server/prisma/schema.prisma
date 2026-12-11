@@ -1,0 +1,65 @@
+// Prisma Schema for LeadPulse AI Lead Generation Platform (PostgreSQL)
+// Documentation: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// -------------------------------------------------------------
+// Enums
+// -------------------------------------------------------------
+
+enum EmailVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  CATCH_ALL
+  INVALID
+}
+
+// -------------------------------------------------------------
+// Models
+// -------------------------------------------------------------
+
+/// A user account with credit-based access to lead generation features
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  credits   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  leads     Lead[]
+
+  @@map("users")
+}
+
+/// An individual B2B prospect contact record
+model Lead {
+  id                 String                  @id @default(cuid())
+  userId             String                  @map("user_id")
+  name               String
+  jobTitle           String?                 @map("job_title")
+  company            String
+  email              String?
+  verificationStatus EmailVerificationStatus @default(UNVERIFIED) @map("verification_status")
+  sourcePlatform     String?                 @map("source_platform")
+  linkedinUrl        String?                 @map("linkedin_url")
+  domain             String?
+  createdAt          DateTime                @default(now()) @map("created_at")
+  updatedAt          DateTime                @updatedAt @map("updated_at")
+
+  // Relations
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([company])
+  @@index([verificationStatus])
+  @@map("leads")
+}
