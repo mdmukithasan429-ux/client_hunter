@@ -1,9 +1,9 @@
-services:
+﻿services:
   - type: web
     name: leadpulse-api
     runtime: node
-    rootDir: server
-    buildCommand: npm install && npx prisma generate && npm run build
+    rootDir: apps/backend
+    buildCommand: npm install && npx prisma generate && npx prisma db push && npm run build
     startCommand: npm run start
     healthCheckPath: /api/v1/health
     envVars:
@@ -14,10 +14,10 @@ services:
       - key: API_PREFIX
         value: /api/v1
       - key: DATABASE_URL
+        value: file:./dev.db
+      - key: JWT_SECRET
         sync: false
-      - key: REDIS_URL
-        sync: false
-      - key: NUBELA_API_KEY
-        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
       - key: CORS_ORIGIN
-        value: https://lead.codernest.cloud
+        sync: false

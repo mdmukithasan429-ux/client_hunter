@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --app-bg: #050914;
+  --app-surface: #0a1020;
+  --app-elevated: #111a30;
+  --app-card: rgba(255, 255, 255, 0.045);
+  --app-card-solid: #0d1526;
+  --app-border: rgba(255, 255, 255, 0.09);
+  --app-border-strong: rgba(99, 102, 241, 0.45);
+  --text-primary: #f4f6ff;
+  --text-secondary: #aab4d0;
+  --text-muted: #7b86a8;
+  --accent: #6366f1;
+  --accent-2: #8b5cf6;
+  --accent-orange: #f47b35;
+  --accent-soft: rgba(99, 102, 241, 0.14);
+  --accent-glow: rgba(99, 102, 241, 0.28);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #fff5e9;
+  --app-surface: #ffffff;
+  --app-elevated: #fffaf3;
+  --app-card: rgba(16, 36, 59, 0.04);
+  --app-card-solid: #ffffff;
+  --app-border: rgba(16, 36, 59, 0.12);
+  --app-border-strong: rgba(79, 70, 229, 0.4);
+  --text-primary: #10243b;
+  --text-secondary: #40546e;
+  --text-muted: #52627a;
+  --accent: #4f46e5;
+  --accent-2: #7c3aed;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+  --accent-glow: rgba(79, 70, 229, 0.16);
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #be123c;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, var(--accent-glow), transparent),
+    radial-gradient(ellipse 60% 40% at 85% 55%, rgba(244, 123, 53, 0.06), transparent),
+    var(--app-bg);
+  color: var(--text-primary);
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: clip;
+}
+
+::selection {
+  background: rgba(244, 123, 53, 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .shell-container {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+  }
+
+  .dash-container {
+    @apply mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8;
+  }
+
+  .glass-panel {
+    @apply rounded-3xl border shadow-card;
+    background: var(--app-card-solid);
+    border-color: var(--app-border);
+    /* Solid surface: no backdrop blur cost on every card (header keeps its blur). */
+  }
+
+  .field-label {
+    @apply mb-2 block text-sm font-semibold text-ink-secondary;
+  }
+
+  .field-input {
+    @apply w-full rounded-xl border px-4 py-3 text-[15px] text-ink-primary shadow-sm outline-none transition placeholder:text-ink-muted focus:border-brand-orange/70 focus:ring-4 focus:ring-brand-orange/15 disabled:cursor-not-allowed disabled:opacity-60;
+    background: var(--app-elevated);
+    border-color: var(--app-border);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-accent to-violet-600 px-5 py-3 text-sm font-bold text-white shadow-glow transition duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold text-ink-secondary transition duration-200 hover:-translate-y-0.5 hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-60;
+    border-color: var(--app-border);
+    background: var(--app-card);
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold;
+    border-color: var(--app-border);
+    color: var(--text-secondary);
+    background: var(--app-card);
+  }
+}
+
+/* Scroll reveal: hidden state only when JS adds activation classes first. */
+.js-reveal .reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.js-reveal .reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.js-reveal .reveal[data-delay="1"] { transition-delay: 0.08s; }
+.js-reveal .reveal[data-delay="2"] { transition-delay: 0.16s; }
+.js-reveal .reveal[data-delay="3"] { transition-delay: 0.24s; }
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+  .js-reveal .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

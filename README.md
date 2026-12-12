@@ -1,72 +1,169 @@
-# LeadPulse AI - B2B Lead Generation & Sales Prospecting Prototype
+# LeadPulse AI — B2B Lead Intelligence Platform
 
-An interactive, high-converting B2B lead generation, intelligence enrichment, and sales prospecting web application prototype.
+LeadPulse AI discovers, enriches, verifies, and helps you reach out to B2B prospects in real time. It is a **monorepo** with a Next.js web app, a React Native mobile app, and an Express/TypeScript API sharing one data layer.
 
-![LeadPulse AI](https://img.shields.io/badge/Status-Interactive%20Prototype-6366F1?style=for-the-badge)
-![Deliverability](https://img.shields.io/badge/Verified%20Deliverability-99.4%25-10B981?style=for-the-badge)
-![Tech Stack](https://img.shields.io/badge/Stack-HTML5%20%7C%20Vanilla%20CSS3%20%7C%20ES6%20Modules-06B6D4?style=for-the-badge)
+| Surface            | Path              | Stack                                                      |
+| ------------------ | ----------------- | ---------------------------------------------------------- |
+| Web app            | `apps/web`        | **Next.js 16 (App Router)** + React 19 + Tailwind CSS 3.4  |
+| Mobile app         | `apps/mobile`     | React Native (Expo 54) + TypeScript + NativeWind           |
+| API backend        | `apps/backend`    | Express + TypeScript + Prisma ORM + SQLite                 |
 
----
-
-## 🌟 Key Highlights & Architecture
-
-- **Zero-Dependency Setup**: Runs directly in any modern browser without needing Node.js, bundlers, or local server installations.
-- **Deep Slate Glassmorphic Design System**: Engineered with dark mode aesthetics (`#07090E`, `#0C1017`), luminous accents (`#6366F1`, `#10B981`, `#F59E0B`), and custom Google Fonts (*Outfit* & *Plus Jakarta Sans*).
-- **Comprehensive Simulated B2B Database**: Pre-populated with 20+ diverse, realistic decision-maker profiles across SaaS, AI, Fintech, E-Commerce, Cybersecurity, HealthTech, and Agencies.
-- **Live LocalStorage Persistence**: Automatically retains saved pipeline prospects, custom additions, and workflow progression across page refreshes.
+> The web frontend was migrated from a static HTML/CSS/JS prototype to Next.js. All routes are now React components (`/`, `/signin`, `/signup`, `/dashboard`), Tailwind is compiled at build time (no CDN), and legacy `.html` URLs redirect permanently.
 
 ---
 
-## ⚡ Core Features
+## Architecture
 
-### 1. Multi-Dimensional Lead Discovery & Filter Engine
-- **Global Search**: Instant search across prospect name, job title, company name, domain, city, or tech stack (e.g. *Stripe*, *Salesforce*, *Kubernetes*).
-- **Quick Preset Signals**:
-  - `All Prospects`
-  - `🔥 High Intent / Funding`: Filters to Series A-C funding events or expansion triggers.
-  - `🚀 SaaS & AI Founders`: Focuses on C-level leaders in SaaS and Artificial Intelligence.
-  - `🛍️ E-Commerce CMOs`: Curated marketing leaders in high-growth online retail.
-  - `📈 Fast Hiring Spree`: Companies undergoing rapid headcount growth.
-  - `📞 Direct Phone + 98%+`: Filters to records with verified direct phone lines and peak deliverability.
-- **Faceted Sidebar Filters**: Real-time count badges for Industry Sectors, Buying Intent Triggers, Seniority, Company Sizes, and Geographic Regions.
+```
+apps/
+├── web/               Next.js 16 + Tailwind CSS (port 3000)
+│   ├── src/app/
+│   │   ├── page.tsx            Landing (hero, preview, features, steps, platforms, CTA)
+│   │   ├── signin/ signup/     Auth forms (loading, inline errors, cookie session)
+│   │   ├── dashboard/          Discovery · Pipeline · Analytics · Subscription
+│   │   ├── layout.tsx          Fonts (next/font), metadata, theme init
+│   │   └── globals.css         Tailwind + design tokens (dark/light)
+│   ├── src/components/         Header/footer, theme toggle, reveal, auth shell, subscription
+│   ├── src/lib/                Typed API client, lead utils, sample fallback data
+│   ├── tailwind.config.ts      Brand palette (#F47B35 / #10243B / #FFF5E9), motion keyframes
+│   └── public/favicon.svg
+│
+├── mobile/            React Native (Expo) + TypeScript + NativeWind
+│   ├── App.tsx        DM Sans loading, ThemeProvider, navigation
+│   ├── src/screens/   Landing, Dashboard, Leads, LeadDetail, SignIn, SignUp, Subscription, Settings
+│   ├── src/services/  api.ts (auth/leads/subscriptions), storage.ts (AsyncStorage)
+│   └── src/theme/     Dark/light palettes + ThemeContext
+│
+└── backend/           Express + TypeScript API (port 5001)
+    ├── prisma/        User, Lead, Subscription (SQLite; TS const-object enums)
+    ├── src/routes/    health, users, leads, chat, auth, subscriptions
+    ├── src/controllers/ lead scan/stream, user, chat (Gemini), auth, subscription
+    ├── src/middleware/ auth guards (auto-downgrade), error handler, logging
+    ├── src/services/  Scraper/enrichment, email verification
+    ├── src/queues/    BullMQ (optional; needs Redis)
+    └── data/leads.json  Disk fallback store when DB is unreachable
 
-### 2. Dual View Experience (Visual Grid & High-Density Table)
-- **Visual Card Grid**: Displays prospect avatar, match score badge (`98% 🔥 Ultra`), company strip, detected tech stack, deliverability badge, and action triggers.
-- **Data Table View**: Dense spreadsheet layout for rapid scanning with sortable headers and bulk selection.
-- **Bulk Operations**: Multi-select leads to **Export to CSV**, save to pipeline, or generate batch outreach.
+scripts/               QA tooling (verify-full-stack, probe-api, test-auth)
+qa-screenshots/        Visual QA captures (desktop/mobile/light/dark)
+```
 
-### 3. Slide-Over Prospect Intelligence Dossier
-- In-depth profile breakdown with verified direct work email, corporate phone line, company headcount, estimated annual revenue, detected tech stack tags, and recent company milestones.
-
-### 4. ✨ AI Cold Outreach Personalization Studio
-- Generates context-aware, hyper-personalized cold outreach emails and LinkedIn InMails referencing the prospect's actual company news, tech stack, and intent triggers.
-- **4 Communication Tones**:
-  - `Value-First & ROI`: Consultative, metric-driven framing.
-  - `Direct & Concise`: Crisp 3-sentence executive problem-solver.
-  - `Casual Peer-to-Peer`: Warm and conversational.
-  - `Executive Briefing`: Boardroom-level impact and CAC reduction.
-- One-click copy to clipboard and native `mailto:` client trigger.
-
-### 5. Kanban Pipeline & Stage Progression
-- Visual sales progression across 4 stages: `Discovered`, `Outreach Sent`, `Meeting Booked`, and `Closed / Converted`.
-- Quickly update stage directly with immediate state persistence.
-
-### 6. Market Intelligence & Analytics Dashboard
-- Aggregated KPI cards: Total Active Prospects, High-Intent Leads, Average Deliverability, and Average Match Score.
-- Real-time proportional bar charts for Industry Distribution and Buying Intent Breakdown.
-
-### 7. Custom Prospect Injection Modal
-- Add your own leads with custom parameters and automatically run them through the simulated enrichment pipeline.
+**Request flow:** Next.js web / mobile app → `http://localhost:5001/api/v1/*` (HTTP-only auth cookie + Bearer) → Express controllers → Prisma (SQLite) with in-memory/disk fallback → optional BullMQ queue when Redis is configured.
 
 ---
 
-## 🚀 How to Run
+## Design system
 
-Simply open `index.html` in your favorite web browser:
+- **Palette:** Warm Orange `#F47B35`, Midnight Navy `#10243B`, Cream `#FFF5E9`, Indigo `#6366F1` → Violet `#8B5CF6`.
+- **Typography:** DM Sans headings + Inter body — self-hosted via `next/font` on web, `@expo-google-fonts` on mobile.
+- **Themes:** dark (default) / light via `data-theme` (web, persisted, applied pre-hydration) and `ThemeContext` (mobile). Light palettes use navy-on-cream with deepened muted text.
+- **Tailwind:** production build via PostCSS on web (`npm run build:web`); NativeWind v4 on mobile. No CDN scripts anywhere.
+- **Motion:** view enter/leave + staggered panels in the dashboard, scroll reveals on landing (shared observer), card entrances on auth pages — all gated by `prefers-reduced-motion`.
+- **Performance:** Turbopack dev/build, route skeleton `loading.tsx` files, paginated lead rendering (24 at a time), lazy-loaded subscription panel, gzip-compressed API responses, serialized async disk writes in the fallback store.
+- **SEO (web):** canonical/OG/Twitter metadata, JSON-LD, robots policy (landing indexed; app/auth `noindex`), semantic landmarks, skip link, focus-visible rings, ARIA tabs/dialogs.
+
+---
+
+## Prerequisites
+
+- Node.js 22+ (26 LTS recommended)
+- npm 9+
+
+## Quick start
+
+### 1) Backend (API + Prisma + SQLite)
 
 ```bash
-# Windows
-start index.html
-
-# Or simply double-click index.html in File Explorer
+cd apps/backend
+npm install
+copy .env.example .env        # Windows; cp on macOS/Linux
+npm run prisma:generate
+npm run prisma:push
+npm run dev                   # http://localhost:5001/api/v1
 ```
+
+Key env: `DATABASE_URL="file:./dev.db"`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, optional `REDIS_URL` (empty = queue disabled), optional provider keys (`SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, …). See `apps/backend/README.md`.
+
+### 2) Web (Next.js, :3000)
+
+```bash
+npm install                   # once, from repo root (workspaces)
+npm run dev:web               # http://localhost:3000
+```
+
+Routes: `/` landing · `/features` · `/platforms` · `/how-it-works` · `/pricing` · `/privacy` · `/terms` · `/dashboard` (tabs via `?tab=`) · `/signin` · `/signup`. Set `NEXT_PUBLIC_API_URL` if the API isn't on localhost:5001. See `apps/web/README.md`.
+
+### 3) Mobile (Expo)
+
+```bash
+cd apps/mobile
+npm install
+npm run start                 # w = web, a = Android, or scan QR with Expo Go
+```
+
+See `apps/mobile/README.md`.
+
+---
+
+## API reference
+
+Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` (validation 400, malformed JSON 400, conflict 409, auth 401/403).
+
+| Method | Endpoint | Description |
+| ------ | -------- | ----------- |
+| GET | `/health` | Liveness + DB status |
+| GET | `/leads?limit=&page=&q=` | List leads (DB or fallback store) |
+| POST | `/leads/scan` | Targeted multi-platform scan + enrichment |
+| GET | `/leads/stream` | SSE scan-progress stream |
+| CRUD | `/users` | User management |
+| POST | `/chat` | Nova AI assistant (Gemini, 20s timeout) |
+| POST | `/auth/register` | Sign up → FREE/EXPIRED + JWT cookie |
+| POST | `/auth/login` | Sign in → JWT cookie (plan/subStatus claims) |
+| POST | `/auth/logout` | Clear session |
+| GET | `/auth/providers` |Enabled auth providers (`{ google: boolean }`) |
+| GET | `/auth/google` + `/callback` | Google OAuth (needs `GOOGLE_CLIENT_ID/SECRET`; local users are provisioned on first sign-in) |
+| GET | `/auth/me` | Current user |
+| POST | `/subscriptions/request` | Submit bKash/Nagad TrxID (PENDING) |
+| GET | `/subscriptions/status` | Plan, status, remaining days, history |
+| GET/PATCH | `/subscriptions/admin/*` | Admin list/approve/reject (⚠️ role guard TODO) |
+
+---
+
+## Workspace scripts (root)
+
+```bash
+npm run dev:backend     # API watch mode (:5001)
+npm run dev:web         # Next.js dev (:3000)
+npm run dev:mobile      # Expo dev server
+npm run build:web       # Next.js production build
+npm run build:backend   # Prisma generate + tsc
+npm run lint:web        # ESLint (Next core-web-vitals + TS)
+npm run typecheck:web   # tsc --noEmit for the web app
+npm run prisma:push     # sync SQLite schema
+```
+
+## Verification (QA)
+
+With backend + web running:
+
+```bash
+node scripts/verify-full-stack.mjs   # pages/assets 200, API health, auth flow, mojibake scan (23 checks)
+node scripts/probe-api.mjs           # full API surface + error paths incl. malformed JSON (17 checks)
+node scripts/test-auth.mjs           # register → duplicate 409 → login → subscription lifecycle (15 checks)
+node scripts/create-premium-tester.mjs  # provision premium.tester@leadpulse.ai (PRO/ACTIVE) for manual E2E testing
+```
+
+Visual captures: `qa-screenshots/` (landing/dashboard/auth × desktop/mobile × light/dark).
+
+## Deployment
+
+- **Web:** `vercel.json` builds `apps/web` (`npm --prefix apps/web run build`, output `apps/web/.next`). Set `NEXT_PUBLIC_API_URL` to the deployed API and `NEXT_PUBLIC_SITE_URL` to the web domain.
+- **API:** `render.yaml` (`apps/backend`, Prisma generate + `db push` at build).
+- Set a strong `JWT_SECRET` everywhere; never commit `.env`.
+
+## Notes & known limitations
+
+- Redis/BullMQ is optional locally; without it scans run synchronously with disk fallback.
+- Live enrichment quality depends on provider API keys in `apps/backend/.env`.
+- Dashboard saved leads, pipeline stages, and notes persist in browser localStorage (per-device workspace state).
+- Admin subscription endpoints accept any authenticated user — add a role guard before production.
+- The unused FontAwesome files in `apps/backend/src/config/public/fonts/` are legacy leftovers (see that folder's README).

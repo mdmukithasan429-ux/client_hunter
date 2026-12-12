@@ -1,0 +1,224 @@
+import { Request, Response, NextFunction } from 'express';
+import { env } from '../config/env';
+import { prisma } from '../config/db';
+import { ApiResponse } from '../utils/apiResponse';
+import { AppError } from '../utils/appError';
+import { hashPassword, comparePassword } from '../utils/password';
+import { signToken } from '../utils/jwt';
+import crypto from 'crypto';
+import {
+  buildGoogleAuthUrl,
+  exchangeCodeForAccessToken,
+  fetchGoogleProfile,
+  isGoogleOAuthConfigured,
+} from '../utils/google';
+import { registerSchema, loginSchema } from '../validations/auth';
+import { PlanType, SubStatus } from '../types';
+
+const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days, matches JWT_EXPIRES_IN
+
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax' as const,
+  secure: env.isProd,
+  maxAge: COOKIE_MAX_AGE,
+  path: '/',
+};
+
+const clearCookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax' as const,
+  secure: env.isProd,
+  path: '/',
+};
+
+function issueToken(user: { id: string; email: string; plan: string; subStatus: string }): string {
+  return signToken({
+    sub: user.id,
+    email: user.email,
+    plan: user.plan,
+    subStatus: user.subStatus,
+  });
+}
+
+function publicUser(user: { id: string; email: string; plan: string; subStatus: string }) {
+  return {
+    id: user.id,
+    email: user.email,
+    plan: user.plan,
+    subStatus: user.subStatus,
+  };
+}
+
+export class AuthController {
+  /** Create a FREE account with an EXPIRED subscription. */
+  static async register(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { name, email, password } = registerSchema.parse(req.body);
+
+      const existing = await prisma.user.findUnique({ where: { email } });
+      if (existing) {
+        throw AppError.conflict(
+          'An account with this email already exists. Please log in instead.'
+        );
+      }
+
+      const hashedPassword = await hashPassword(password);
+      const user = await prisma.user.create({
+        data: {
+          email,
+          name,
+          password: hashedPassword,
+          plan: PlanType.FREE,
+          subStatus: SubStatus.EXPIRED,
+        },
+      });
+
+      const token = issueToken(user);
+      res.cookie('token', token, cookieOptions);
+
+      ApiResponse.created(res, {
+        message: 'Account registered successfully.',
+        data: { user: publicUser(user), token },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** Verify credentials and return a token carrying the current plan/status. */
+  static async login(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email, password } = loginSchema.parse(req.body);
+
+      const user = await prisma.user.findUnique({ where: { email } });
+      if (!user || !user.password) {
+        throw AppError.unauthorized('Invalid email or password.');
+      }
+
+      const passwordMatches = await comparePassword(password, user.password);
+      if (!passwordMatches) {
+        throw AppError.unauthorized('Invalid email or password.');
+      }
+
+      const token = issueToken(user);
+      res.cookie('token', token, cookieOptions);
+
+      ApiResponse.success(res, {
+        message: 'Logged in successfully.',
+        data: { user: publicUser(user), token },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** Clear the HTTP-only auth cookie. */
+  static async logout(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      res.clearCookie('token', clearCookieOptions);
+      ApiResponse.success(res, { message: 'Logged out successfully.', data: null });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** Public provider availability for the frontend (e.g. Google button). */
+  static async providers(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      ApiResponse.success(res, {
+        message: 'Auth providers retrieved successfully.',
+        data: { google: isGoogleOAuthConfigured() },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** Start Google OAuth: redirect to Google consent with a CSRF state cookie. */
+  static async googleRedirect(_req: Request, res: Response): Promise<void> {
+    if (!isGoogleOAuthConfigured()) {
+      res.status(503).json({
+        success: false,
+        status: 'error',
+        message: 'Google sign-in is not configured on the server (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).',
+      });
+      return;
+    }
+    const state = crypto.randomBytes(24).toString('hex');
+    res.cookie('google_oauth_state', state, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: env.isProd,
+      maxAge: 10 * 60 * 1000,
+      path: '/',
+    });
+    res.redirect(buildGoogleAuthUrl(state));
+  }
+
+  /** Google OAuth callback: exchange code, provision/find user, issue session cookie. */
+  static async googleCallback(req: Request, res: Response): Promise<void> {
+    const frontend = env.FRONTEND_URL.replace(/\/$/, '');
+    const fail = (reason: string) => {
+      res.clearCookie('google_oauth_state', clearCookieOptions);
+      res.redirect(`${frontend}/signin?error=${reason}`);
+    };
+
+    if (!isGoogleOAuthConfigured()) {
+      fail('google_not_configured');
+      return;
+    }
+
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const expectedState = (req.cookies?.google_oauth_state as string | undefined) ?? '';
+
+    if (!code || !state || !expectedState || state !== expectedState) {
+      fail('google_state');
+      return;
+    }
+
+    try {
+      const accessToken = await exchangeCodeForAccessToken(code);
+      const profile = await fetchGoogleProfile(accessToken);
+      const email = profile.email.trim().toLowerCase();
+
+      let user = await prisma.user.findUnique({ where: { email } });
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            email,
+            name: profile.name ?? null,
+            password: null,
+            plan: PlanType.FREE,
+            subStatus: SubStatus.EXPIRED,
+          },
+        });
+      }
+
+      const token = issueToken(user);
+      res.cookie('token', token, cookieOptions);
+      res.clearCookie('google_oauth_state', clearCookieOptions);
+      // The Next.js success page records the session hint, then routes to the dashboard.
+      res.redirect(`${frontend}/auth/success`);
+    } catch (err) {
+      console.error('[error] Google OAuth callback failed:', err);
+      fail('google_failed');
+    }
+  }
+
+  /** Return the principal attached by requireAuth. */
+  static async me(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw AppError.unauthorized('Authentication required. Please log in.');
+      }
+      ApiResponse.success(res, {
+        message: 'Current user retrieved successfully.',
+        data: req.user,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+}

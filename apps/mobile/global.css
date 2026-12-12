@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand-orange: #F47B35;
+    --brand-navy: #10243B;
+    --brand-cream: #FFF5E9;
+    --app-bg: #07090E;
+  }
+
+  /* Readable baseline text on the dark canvas, used by non-styled copy. */
+  .body-text {
+    color: #F8FAFC;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .label-text {
+    color: #94A3B8;
+    font-size: 12px;
+    font-weight: 600;
+  }
+}

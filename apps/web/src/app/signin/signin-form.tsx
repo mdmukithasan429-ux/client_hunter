@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import type { FormEvent } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { GoogleButton } from "@/components/google-button";
+import { authApi, friendlyAuthError } from "@/lib/api";
+
+export function SignInForm() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  const searchParams = useSearchParams();
+  const oauthCode = searchParams.get("error");
+  const oauthError =
+    oauthCode === "google_not_configured"
+      ? "Google sign-in isn't configured on this server yet. Use email below, or set GOOGLE_CLIENT_ID/SECRET in the backend .env."
+      : oauthCode === "google_state"
+        ? "Google sign-in session expired. Please try again."
+        : oauthCode === "google_failed"
+          ? "Google sign-in failed. Please try again or use email."
+          : "";
+  const error = submitError || oauthError;
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      setSubmitError("Please enter your work email and password.");
+      return;
+    }
+
+    setPending(true);
+    setSubmitError("");
+    try {
+      await authApi.login(normalizedEmail, password);
+      router.push("/dashboard");
+      router.refresh();
+    } catch (cause) {
+      setSubmitError(friendlyAuthError(cause, "login"));
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="glass-panel animate-rise-in p-7 sm:p-9">
+      <h1 className="font-display text-3xl font-black tracking-tight text-ink-primary">Welcome back</h1>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">
+        Sign in to continue to your lead intelligence workspace.
+      </p>
+
+      {error && (
+        <p role="alert" className="mt-5 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm font-semibold text-rose-300">
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate>
+        <div>
+          <label htmlFor="signin-email" className="field-label">
+            Work Email
+          </label>
+          <input
+            id="signin-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@company.com"
+            className="field-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="signin-password" className="field-label">
+            Password
+          </label>
+          <input
+            id="signin-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Enter your password"
+            className="field-input"
+          />
+        </div>
+
+        <button type="submit" disabled={pending} className="btn-primary w-full !py-3.5 !text-[15px]">
+          {pending && (
+            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          )}
+          {pending ? "Signing in…" : "Sign In"}
+        </button>
+      </form>
+
+      <GoogleButton mode="signin" />
+
+      <p className="mt-6 text-center text-sm text-ink-secondary">
+        New to LeadPulse?{" "}
+        <Link href="/signup" className="font-bold text-ink-primary underline decoration-brand-orange decoration-2 underline-offset-4 transition hover:text-brand-orange">
+          Create an account
+        </Link>
+      </p>
+      <p className="mt-4 text-center">
+        <Link href="/" className="text-sm font-semibold text-ink-muted transition hover:text-ink-primary">
+          ← Back to home
+        </Link>
+      </p>
+    </div>
+  );
+}

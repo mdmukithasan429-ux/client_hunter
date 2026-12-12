@@ -1,31 +1,26 @@
 {
-  "name": "lead-collect-tool",
+  "name": "leadpulse-ai-workspace",
   "version": "1.0.0",
-  "description": "LeadPulse AI - B2B Lead Generation & Sales Prospecting Prototype",
-  "type": "module",
-  "main": "index.html",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "serve -l 3000 .",
-    "serve": "serve -l 3000 .",
-    "vercel-build": "echo 'Static site - no build step required'",
-    "server:dev": "npm --prefix server run dev",
-    "server:build": "npm --prefix server run build",
-    "server:start": "npm --prefix server run start",
-    "prisma:generate": "npm --prefix server run prisma:generate",
-    "prisma:migrate": "npm --prefix server run prisma:migrate",
-    "prisma:seed": "npm --prefix server run prisma:seed"
-  },
-  "keywords": [
-    "lead-generation",
-    "b2b",
-    "prospecting",
-    "sales-intelligence"
+  "private": true,
+  "description": "LeadPulse AI monorepo: Next.js web app + React Native (Expo) + TypeScript backend + Prisma/SQLite",
+  "workspaces": [
+    "apps/*"
   ],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "express": "^5.2.1",
-    "serve": "^14.2.4"
+  "scripts": {
+    "dev": "npm run dev:backend",
+    "dev:backend": "npm --prefix apps/backend run dev",
+    "dev:mobile": "npm --prefix apps/mobile run start",
+    "dev:mobile:web": "npm --prefix apps/mobile run web",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build:web": "npm --prefix apps/web run build",
+    "start:web": "npm --prefix apps/web run start",
+    "lint:web": "npm --prefix apps/web run lint",
+    "typecheck:web": "npm --prefix apps/web run typecheck",
+    "build:backend": "npm --prefix apps/backend run build",
+    "start:backend": "npm --prefix apps/backend run start",
+    "prisma:generate": "npm --prefix apps/backend run prisma:generate",
+    "prisma:migrate": "npm --prefix apps/backend run prisma:migrate",
+    "prisma:push": "npm --prefix apps/backend run prisma:push",
+    "prisma:studio": "npm --prefix apps/backend run prisma:studio"
   }
 }

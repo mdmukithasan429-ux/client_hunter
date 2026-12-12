@@ -1,11 +1,7 @@
 {
-  "framework": null,
-  "buildCommand": "echo 'Static site - no build step required'",
-  "outputDirectory": ".",
-  "routes": [
-    { "src": "/dashboard",      "dest": "/dashboard.html" },
-    { "src": "/dashboard.html", "dest": "/dashboard.html" },
-    { "handle": "filesystem" },
-    { "src": "/(.*)",           "dest": "/index.html" }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm install --prefix apps/web",
+  "buildCommand": "npm --prefix apps/web run build",
+  "outputDirectory": "apps/web/.next"
 }

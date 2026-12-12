@@ -1,0 +1,70 @@
+/**
+ * LeadPulse AI - Common Type Definitions & Enums
+ * SQLite/Prisma does not support native enums, so every "enum" is a
+ * TypeScript const object plus a matching union type. The Prisma columns
+ * themselves are plain String fields with matching @default values.
+ */
+
+export const EmailVerificationStatus = {
+  UNVERIFIED: 'UNVERIFIED',
+  VERIFIED: 'VERIFIED',
+  CATCH_ALL: 'CATCH_ALL',
+  INVALID: 'INVALID',
+} as const;
+
+export type EmailVerificationStatus = typeof EmailVerificationStatus[keyof typeof EmailVerificationStatus];
+
+/** Billing plan a user is currently on (User.plan / Subscription.plan). */
+export const PlanType = {
+  FREE: 'FREE',
+  PRO: 'PRO',
+  ENTERPRISE: 'ENTERPRISE',
+} as const;
+
+export type PlanType = typeof PlanType[keyof typeof PlanType];
+
+/** Subscription state stored on the User row (User.subStatus). */
+export const SubStatus = {
+  ACTIVE: 'ACTIVE',
+  EXPIRED: 'EXPIRED',
+  PENDING: 'PENDING',
+} as const;
+
+export type SubStatus = typeof SubStatus[keyof typeof SubStatus];
+
+/** Lifecycle state of an individual Subscription request row. */
+export const SubscriptionStatus = {
+  PENDING: 'PENDING',
+  ACTIVE: 'ACTIVE',
+  REJECTED: 'REJECTED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export type SubscriptionStatus = typeof SubscriptionStatus[keyof typeof SubscriptionStatus];
+
+/** Supported payment channels for a subscription request. */
+export const PaymentMethod = {
+  BKASH: 'bkash',
+  NAGAD: 'nagad',
+  GATEWAY: 'gateway',
+} as const;
+
+export type PaymentMethod = typeof PaymentMethod[keyof typeof PaymentMethod];
+
+/** Authenticated principal attached to `req.user` by the auth middlewares. */
+export interface AuthUser {
+  id: string;
+  email: string;
+  name?: string | null;
+  plan: string;
+  subStatus: string;
+  subExpiresAt?: Date | null;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
+  }
+}
