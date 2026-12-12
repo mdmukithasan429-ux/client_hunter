@@ -1,6 +1,10 @@
 # LeadPulse AI — B2B Lead Intelligence Platform
 
+![Next.js](https://img.shields.io/badge/Next.js-16.5-black?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19.1-61DAFB?logo=react) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript) ![Prisma](https://img.shields.io/badge/Prisma_SQLite-5.22-2D3748?logo=prisma) ![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs)
+
 LeadPulse AI discovers, enriches, verifies, and helps you reach out to B2B prospects in real time. It is a **monorepo** with a Next.js web app, a React Native mobile app, and an Express/TypeScript API sharing one data layer.
+
+> **Repository:** [github.com/mdmukithasan429-ux/client_hunter](https://github.com/mdmukithasan429-ux/client_hunter) · **Maintainer:** [@rhasan2026g-cell](https://github.com/rhasan2026g-cell) (`rhasan2026g@gmail.com`)
 
 | Surface            | Path              | Stack                                                      |
 | ------------------ | ----------------- | ---------------------------------------------------------- |
@@ -146,7 +150,7 @@ npm run prisma:push     # sync SQLite schema
 With backend + web running:
 
 ```bash
-node scripts/verify-full-stack.mjs   # pages/assets 200, API health, auth flow, mojibake scan (23 checks)
+node scripts/verify-full-stack.mjs   # pages/assets 200, API health, auth flow, mojibake scan (26 checks)
 node scripts/probe-api.mjs           # full API surface + error paths incl. malformed JSON (17 checks)
 node scripts/test-auth.mjs           # register → duplicate 409 → login → subscription lifecycle (15 checks)
 node scripts/create-premium-tester.mjs  # provision premium.tester@leadpulse.ai (PRO/ACTIVE) for manual E2E testing
@@ -160,6 +164,12 @@ Visual captures: `qa-screenshots/` (landing/dashboard/auth × desktop/mobile × 
 - **API:** `render.yaml` (`apps/backend`, Prisma generate + `db push` at build).
 - Set a strong `JWT_SECRET` everywhere; never commit `.env`.
 
+### Google sign-in setup (optional)
+
+1. In Google Cloud Console, create an **OAuth 2.0 Web client** and add the redirect URI `http://localhost:5001/api/v1/auth/google/callback` (use your deployed API origin in production).
+2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/backend/.env` (see `apps/backend/.env.example`), optionally `GOOGLE_REDIRECT_URI` and `FRONTEND_URL`.
+3. Restart the API — the “Continue with Google” buttons on `/signin` and `/signup` activate automatically (`GET /auth/providers` reports `google: true`). First-time Google users are provisioned as FREE/EXPIRED accounts.
+
 ## Notes & known limitations
 
 - Redis/BullMQ is optional locally; without it scans run synchronously with disk fallback.
@@ -167,3 +177,11 @@ Visual captures: `qa-screenshots/` (landing/dashboard/auth × desktop/mobile × 
 - Dashboard saved leads, pipeline stages, and notes persist in browser localStorage (per-device workspace state).
 - Admin subscription endpoints accept any authenticated user — add a role guard before production.
 - The unused FontAwesome files in `apps/backend/src/config/public/fonts/` are legacy leftovers (see that folder's README).
+
+## Author
+
+**rhasan2026g-cell** — [`rhasan2026g@gmail.com`](mailto:rhasan2026g@gmail.com) · GitHub: [@rhasan2026g-cell](https://github.com/rhasan2026g-cell)
+
+## License
+
+All rights reserved. This codebase is proprietary and provided for development/QA purposes within this repository.
