@@ -390,6 +390,9 @@ export class LeadController {
           inMemoryLeadStore.unshift(formatted);
         }
       }
+      // Bound the fallback store so repeated scans can't grow it (and the
+      // JSON disk snapshot) without limit.
+      if (inMemoryLeadStore.length > 500) inMemoryLeadStore.length = 500;
       saveLeadsToDisk(inMemoryLeadStore);
 
       // ── Circuit Breaker: ONLY attempt Prisma write if isDbConnected is true ──

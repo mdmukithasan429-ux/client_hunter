@@ -72,8 +72,8 @@ Health check: `GET http://localhost:5001/api/v1/health`
 | GET | `/auth/me` | required | Current principal |
 | POST | `/subscriptions/request` | required | Submit TrxID → PENDING request |
 | GET | `/subscriptions/status` | required | Plan, status, remaining days, history |
-| GET | `/subscriptions/admin/list` | required* | Admin list (*role guard TODO) |
-| PATCH | `/subscriptions/admin/:id` | required* | Approve (+30 days) / reject |
+| GET | `/subscriptions/admin/list` | admin | Admin list (ADMIN_EMAILS allowlist) |
+| PATCH | `/subscriptions/admin/:id` | admin | Approve (+30 days) / reject |
 
 Error contract: `{ success:false, status, message, errors?|details? }` — validation 400, malformed/oversized JSON body 400/413, duplicate 409, unauthenticated 401, forbidden 403, not found 404.
 

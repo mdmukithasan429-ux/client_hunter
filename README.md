@@ -175,8 +175,7 @@ Visual captures: `qa-screenshots/` (landing/dashboard/auth × desktop/mobile × 
 - Redis/BullMQ is optional locally; without it scans run synchronously with disk fallback.
 - Live enrichment quality depends on provider API keys in `apps/backend/.env`.
 - Dashboard saved leads, pipeline stages, and notes persist in browser localStorage (per-device workspace state).
-- Admin subscription endpoints accept any authenticated user — add a role guard before production.
-- The unused FontAwesome files in `apps/backend/src/config/public/fonts/` are legacy leftovers (see that folder's README).
+- Subscription admin endpoints are guarded by the `ADMIN_EMAILS` allowlist (dev fallback: any authenticated user while unset).
 
 ## Author
 
