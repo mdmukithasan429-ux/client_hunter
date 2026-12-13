@@ -123,32 +123,36 @@ export const emailVerifierService = {
 
       console.log(`🔎 [EmailVerifier] Discovering email for ${firstName} ${lastName} @ ${domain} (${permutations.length} permutations)`);
 
-      // Master timeout for checking all permutations (max 3.5 seconds total)
-      const testPromise = (async () => {
-        for (const email of permutations) {
-          try {
-            console.log(`   ↪ Testing: ${email}`);
-            const result = await this.validateSingleEmail(email, 2000);
+      // Test all permutations concurrently (bounded by 2.5s) and pick highest-priority verified match.
+      const overallTimeout = new Promise<null>((resolve) =>
+        setTimeout(() => resolve(null), 2500)
+      );
 
-            if (result.valid) {
-              console.log(`   [ok] [EmailVerifier] Verified active mailbox: ${email}`);
-              return { email, status: 'VERIFIED' as const };
+      const testPromise = (async (): Promise<EmailVerificationResult | null> => {
+        const results = await Promise.all(
+          permutations.map(async (email) => {
+            try {
+              const result = await this.validateSingleEmail(email, 2000);
+              return { email, result };
+            } catch {
+              return { email, result: { valid: false, isCatchAll: false } };
             }
+          }),
+        );
 
-            if (result.isCatchAll) {
-              console.log(`   ℹ️ [EmailVerifier] Catch-all domain detected for ${domain}.`);
-              return { email: permutations[0], status: 'CATCH_ALL' as const };
-            }
-          } catch (err: any) {
-            console.log(`   [warn] Validation error on ${email}: ${err.message}`);
-          }
+        const firstValid = results.find((entry) => entry.result.valid);
+        if (firstValid) {
+          console.log(`   [ok] [EmailVerifier] Verified active mailbox: ${firstValid.email}`);
+          return { email: firstValid.email, status: 'VERIFIED' };
         }
+
+        if (results.some((entry) => entry.result.isCatchAll)) {
+          console.log(`   ℹ️ [EmailVerifier] Catch-all domain detected for ${domain}.`);
+          return { email: permutations[0], status: 'CATCH_ALL' };
+        }
+
         return null;
       })();
-
-      const overallTimeout = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), 3500)
-      );
 
       const verified = await Promise.race([testPromise, overallTimeout]);
       if (verified) {

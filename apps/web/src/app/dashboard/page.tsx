@@ -43,6 +43,7 @@ async function loadInitialLeads(): Promise<InitialLeads> {
       const response = await fetch(`${base}/leads?limit=100`, {
         cache: "no-store",
         headers: token ? { Cookie: `token=${token}` } : undefined,
+        signal: AbortSignal.timeout(2500),
       });
       if (!response.ok) throw new Error(`Leads request failed (${response.status})`);
       const json = (await response.json()) as { data?: Lead[] | { data?: Lead[] } };
@@ -102,6 +103,7 @@ async function loadInitialLeads(): Promise<InitialLeads> {
       const response = await fetch("http://localhost:5001/api/v1/leads?limit=100", {
         cache: "no-store",
         headers: token ? { Cookie: `token=${token}` } : undefined,
+        signal: AbortSignal.timeout(2500),
       });
       if (response.ok) {
         const json = (await response.json()) as { data?: Lead[] | { data?: Lead[] } };

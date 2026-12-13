@@ -7,7 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { BrandMark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { NovaChat } from "@/components/nova-chat";
+
+const NovaChat = dynamic(
+  () => import("@/components/nova-chat").then((mod) => mod.NovaChat),
+  { ssr: false },
+);
 
 // Subscription checkout is only needed on its tab — load it lazily to keep
 // the discovery bundle lean on first paint.
@@ -186,8 +190,6 @@ export function DashboardClient({
   const searchParams = useSearchParams();
   const initialTab = searchParams?.get("tab") ?? null;
   const [activeTab, setActiveTab] = useState<DashboardTab>(isDashboardTab(initialTab) ? initialTab : "discovery");
-  const [leaving, setLeaving] = useState(false);
-  const switchTimer = useRef<number | null>(null);
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [leads, setLeads] = useState<Lead[]>(initialLeads ?? sampleLeads);
@@ -338,7 +340,6 @@ export function DashboardClient({
 
   useEffect(
     () => () => {
-      if (switchTimer.current) window.clearTimeout(switchTimer.current);
       if (toastTimer.current) window.clearTimeout(toastTimer.current);
     },
     [],
@@ -350,19 +351,8 @@ export function DashboardClient({
       return;
     }
     if (tab === activeTab) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const commit = () => {
-      setActiveTab(tab);
-      setLeaving(false);
-      router.replace(`/dashboard?tab=${tab}`, { scroll: false });
-    };
-    if (reduceMotion) {
-      commit();
-      return;
-    }
-    setLeaving(true);
-    if (switchTimer.current) window.clearTimeout(switchTimer.current);
-    switchTimer.current = window.setTimeout(commit, 170);
+    setActiveTab(tab);
+    router.replace(`/dashboard?tab=${tab}`, { scroll: false });
   }
 
   function effectiveStage(lead: Lead): PipelineStage {
@@ -967,7 +957,7 @@ export function DashboardClient({
 
       <main id="main-content" className="dash-container py-5 sm:py-6">
         <h1 className="sr-only">LeadPulse AI Dashboard</h1>
-        <div key={activeTab} className={leaving ? "animate-view-leave" : "animate-view-enter"}>
+        <div key={activeTab} className="animate-view-enter">
           {visibleTab === "discovery" && (
             <section id="view-discovery" role="tabpanel" aria-labelledby="discovery-heading" className="space-y-4">
               <form id="scan-panel" onSubmit={runScan} className="glass-panel scroll-mt-28 p-4 sm:p-5">

@@ -12,7 +12,7 @@ const inter = Inter({
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["700", "800", "900"],
   variable: "--font-dm-sans",
   display: "swap",
 });

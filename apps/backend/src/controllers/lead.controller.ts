@@ -8,6 +8,7 @@ const EmailVerificationStatus = {
 } as const;
 type EmailVerificationStatus = typeof EmailVerificationStatus[keyof typeof EmailVerificationStatus];
 import { prisma, isDbConnected } from '../config/db';
+import { redisConnection } from '../config/redis';
 import { ApiResponse } from '../utils/apiResponse';
 import { AppError } from '../utils/appError';
 import { leadQueue } from '../queues/leadQueue';
@@ -75,31 +76,71 @@ export function buildLeadCreateData(l: EnrichedLead, userId: string) {
  * Returns DB rows (with real ids) in the same order as the input.
  */
 export async function persistScannedLeadsToDb(userId: string, enriched: EnrichedLead[]): Promise<Lead[]> {
-  const rows: Lead[] = [];
-  const CHUNK = 5;
-  for (let i = 0; i < enriched.length; i += CHUNK) {
-    const slice = enriched.slice(i, i + CHUNK);
-    const persisted = await Promise.all(
-      slice.map(async (l) => {
-        const data = buildLeadCreateData(l, userId);
-        const url = data.linkedinUrl?.trim();
-        if (url) {
-          try {
-            return await prisma.lead.upsert({
-              where: { userId_linkedinUrl: { userId, linkedinUrl: url } },
-              update: {},
-              create: data,
-            });
-          } catch {
-            // Fall through to a plain create (e.g. transient conflict).
+  if (enriched.length === 0) return [];
+
+  const urls = Array.from(
+    new Set(enriched.map((l) => l.linkedinUrl?.trim()).filter((u): u is string => Boolean(u))),
+  );
+  const withUrlData = enriched
+    .filter((l) => Boolean(l.linkedinUrl?.trim()))
+    .map((l) => buildLeadCreateData(l, userId));
+  const withoutUrl = enriched.filter((l) => !l.linkedinUrl?.trim());
+
+  try {
+    if (withUrlData.length > 0) {
+      await prisma.lead.createMany({ data: withUrlData, skipDuplicates: true });
+    }
+    const [urlRows, noUrlRows] = await Promise.all([
+      urls.length > 0
+        ? prisma.lead.findMany({ where: { userId, linkedinUrl: { in: urls } } })
+        : Promise.resolve([] as Lead[]),
+      withoutUrl.length > 0
+        ? Promise.all(withoutUrl.map((l) => prisma.lead.create({ data: buildLeadCreateData(l, userId) })))
+        : Promise.resolve([] as Lead[]),
+    ]);
+
+    const byUrl = new Map(urlRows.map((row) => [row.linkedinUrl?.trim(), row]));
+    let noUrlIdx = 0;
+    const ordered: Lead[] = [];
+    for (const lead of enriched) {
+      const url = lead.linkedinUrl?.trim();
+      if (url) {
+        const match = byUrl.get(url);
+        if (match) ordered.push(match);
+      } else if (noUrlRows[noUrlIdx]) {
+        ordered.push(noUrlRows[noUrlIdx]);
+        noUrlIdx += 1;
+      }
+    }
+    return ordered;
+  } catch {
+    // Fallback to per-row upsert if batch insert encounters an unexpected edge case.
+    const rows: Lead[] = [];
+    const CHUNK = 5;
+    for (let i = 0; i < enriched.length; i += CHUNK) {
+      const slice = enriched.slice(i, i + CHUNK);
+      const persisted = await Promise.all(
+        slice.map(async (l) => {
+          const data = buildLeadCreateData(l, userId);
+          const url = data.linkedinUrl?.trim();
+          if (url) {
+            try {
+              return await prisma.lead.upsert({
+                where: { userId_linkedinUrl: { userId, linkedinUrl: url } },
+                update: {},
+                create: data,
+              });
+            } catch {
+              // Fall through to plain create.
+            }
           }
-        }
-        return prisma.lead.create({ data });
-      }),
-    );
-    rows.push(...persisted);
+          return prisma.lead.create({ data });
+        }),
+      );
+      rows.push(...persisted);
+    }
+    return rows;
   }
-  return rows;
 }
 
 export class LeadController {
@@ -187,19 +228,29 @@ export class LeadController {
       }
 
       try {
-        let total = await prisma.lead.count({ where });
-        if (total === 0 && where.userId && !scopeId) {
-          delete where.userId;
-          total = await prisma.lead.count({ where });
-        }
-
-        if (total > 0) {
-          const leads = await prisma.lead.findMany({
+        let [total, leads] = await Promise.all([
+          prisma.lead.count({ where }),
+          prisma.lead.findMany({
             where,
             skip,
             take: pageSize,
             orderBy: { createdAt: 'desc' },
-          });
+          }),
+        ]);
+        if (total === 0 && where.userId && !scopeId) {
+          delete where.userId;
+          [total, leads] = await Promise.all([
+            prisma.lead.count({ where }),
+            prisma.lead.findMany({
+              where,
+              skip,
+              take: pageSize,
+              orderBy: { createdAt: 'desc' },
+            }),
+          ]);
+        }
+
+        if (total > 0) {
 
           // Merge newly scanned in-memory leads (unscoped callers only —
           // merging the global store would leak other users' leads).
@@ -593,14 +644,14 @@ export class LeadController {
       // otherwise buffer the command indefinitely and hang the scan response.
       const scanJobId = `scan-${payload.userId}-${Date.now()}`;
       try {
-        if (leadQueue) {
+        if (leadQueue && redisConnection?.status === 'ready') {
           await Promise.race([
             leadQueue.add('scan-notify', payload, {
               jobId: scanJobId,
               removeOnComplete: true,
             }),
             new Promise((_, reject) =>
-              setTimeout(() => reject(new Error('queue enqueue timed out (Redis unreachable)')), 2000),
+              setTimeout(() => reject(new Error('queue enqueue timed out (Redis unreachable)')), 1500),
             ),
           ]);
         }
