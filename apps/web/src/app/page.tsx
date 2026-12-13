@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FeatureIcon } from "@/components/brand-icon";
 import { Reveal } from "@/components/reveal";
-import { HeroPreviewV1Original } from "@/components/backups/hero-preview-v1-original";
+import { HeroTelemetryGraph } from "@/components/hero-telemetry-graph";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -102,7 +102,7 @@ export default function HomePage() {
               ))}
             </div>
 
-            <HeroPreviewV1Original />
+            <HeroTelemetryGraph />
           </div>
         </section>
 

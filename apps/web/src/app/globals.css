@@ -136,6 +136,74 @@ body {
   display: none;
 }
 
+@keyframes telemetry-bar-pulse {
+  0%,
+  100% {
+    transform: scaleY(var(--bar-min, 0.72));
+    opacity: 0.85;
+  }
+  50% {
+    transform: scaleY(var(--bar-max, 1));
+    opacity: 1;
+  }
+}
+
+@keyframes telemetry-stage-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateX(0);
+  }
+  33% {
+    opacity: 1;
+    transform: translateX(3px);
+  }
+  66% {
+    opacity: 0.7;
+    transform: translateX(0);
+  }
+}
+
+@keyframes telemetry-scan-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.6;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .telemetry-bar {
+    transform-origin: bottom;
+    animation: telemetry-bar-pulse 4s ease-in-out infinite;
+    animation-delay: var(--bar-delay, 0s);
+  }
+
+  .telemetry-stage {
+    animation: telemetry-stage-pulse 4.5s ease-in-out infinite;
+    animation-delay: var(--stage-delay, 0s);
+  }
+
+  .telemetry-sweep {
+    animation: telemetry-scan-sweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+[data-telemetry-paused="true"] .telemetry-bar,
+[data-telemetry-paused="true"] .telemetry-stage,
+[data-telemetry-paused="true"] .telemetry-sweep {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
