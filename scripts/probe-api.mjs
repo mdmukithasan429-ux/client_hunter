@@ -75,5 +75,18 @@ check('admin approve missing -> 404', r.status === 404, `got ${r.status} ${r.tex
 r = await call('/chat', { method: 'POST', body: JSON.stringify({}) });
 check('POST /chat {} handled (no 500 crash)', r.status < 500, `got ${r.status} ${r.text.slice(0, 120)}`);
 
+// Password-reset + provider probes (Phase 18)
+r = await call('/auth/providers');
+check('GET /auth/providers reports apple=false', r.status === 200 && r.json?.data?.apple === false, `got ${r.status} ${r.text.slice(0, 120)}`);
+
+r = await call('/auth/apple');
+check('GET /auth/apple -> structured 503 (not configured)', r.status === 503 && r.json?.success === false, `got ${r.status} ${r.text.slice(0, 120)}`);
+
+r = await call('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: 'not-an-email' }) });
+check('POST /auth/forgot-password invalid email -> 400', r.status === 400, `got ${r.status}`);
+
+r = await call('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: 'short', password: 'NewPass456!' }) });
+check('POST /auth/reset-password short token -> 400', r.status === 400, `got ${r.status}`);
+
 console.log(`\nAPI probe: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

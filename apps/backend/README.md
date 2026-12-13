@@ -74,8 +74,11 @@ Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redi
 | POST | `/chat` | – | Nova AI chat (Gemini, 20s upstream timeout) |
 | POST | `/auth/register` | – | Sign up → FREE/EXPIRED user + JWT cookie |
 | POST | `/auth/login` | – | Sign in → JWT cookie (plan/subStatus claims) |
+| POST | `/auth/forgot-password` | – | Request password-reset link (generic response; token stored SHA-256-hashed, 30-min expiry, link logged in dev until an email provider is wired) |
+| POST | `/auth/reset-password` | – | Set a new password with the single-use reset token |
+| GET | `/auth/apple` | – | Apple sign-in stub → structured 503 (needs Apple Developer OAuth setup) |
 | POST | `/auth/logout` | – | Clear cookie |
-| GET | `/auth/providers` | – | Enabled OAuth providers (`{ google: boolean }`) |
+| GET | `/auth/providers` | – | Enabled OAuth providers (`{ google: boolean, apple: boolean }`) |
 | GET | `/auth/google` + `/auth/google/callback` | – | Google OAuth redirect/callback (needs `GOOGLE_CLIENT_ID/SECRET`; signed-out users auto-provision as FREE) |
 | GET | `/auth/me` | required | Current principal |
 | POST | `/subscriptions/request` | required | Submit TrxID → PENDING request |

@@ -136,6 +136,17 @@ The requested Next.js/PostgreSQL subscription spec was adapted to the actual sta
 - A third provided token of unspecified purpose was stored locally as `SUPABASE_SIGNING_SECRET` (unused by current code) rather than guessed at.
 - ⚠️ The secret key was shared in chat — **rotate it in the Supabase dashboard** and update `.env` accordingly.
 
+## Phase 18 — Feature completion pass (2026-12-13)
+
+Closed the remaining functional gaps so every advertised surface is wired end-to-end:
+
+- **Password reset (complete flow):** `POST /auth/forgot-password` returns a generic message (no account enumeration), stores only the SHA-256 hash of a random token with a 30-minute expiry (`passwordResetTokenHash`/`passwordResetExpiresAt` columns, applied via `prisma db push` to Supabase PostgreSQL), and logs the reset link in dev (wire an email provider in production to deliver it). `POST /auth/reset-password` verifies hash + expiry, bcrypt-hashes the new password, and clears the token (single-use). Frontend: `/forgot-password` and `/reset-password` pages (AuthShell styling, confirmation + 8-char validation), a "Forgot password?" link on `/signin`, and a success banner after reset (`/signin?reset=1`). Auth rate limiting covers both endpoints.
+- **Apple sign-in endpoint:** `GET /auth/apple` now exists and returns a structured `503` ("not configured") instead of a 404; `/auth/providers` reports `{ google, apple: false }` honestly. Real Apple login still needs an Apple Developer account + OAuth configuration.
+- **Nova AI chat widget:** floating copilot on the dashboard (`components/nova-chat.tsx`) talks to `POST /chat` with correct history handling (prior turns only; the in-flight message is sent separately, not duplicated), renders the backend's own "GEMINI_API_KEY is not configured" message in-chat when no key is set, and supports auto-saving visitor leads via the existing JSON-block flow.
+- **Live scan progress (SSE):** the dashboard opens an `EventSource` to `GET /leads/stream` during scans and renders a real progress bar (pct + stage text, `role=progressbar`); the stream closes cleanly on completion/error. Hardened `apiKeyAuth` to also accept a valid user JWT (cookie/Bearer) so setting `INTERNAL_API_KEY` cannot break browser clients or SSE (which cannot set headers).
+- **CRM sync actions:** "Sync to CRM" buttons (bulk-selected and per-lead in the drawer) download a generic-CRM JSON payload (`provider`, `exportedAt`, `leads[]`) — an honest export-based sync until a specific CRM API integration is configured.
+- **QA coverage:** `scripts/probe-api.mjs` extended 17 → 21 checks (providers, Apple 503, forgot/reset validation). Live end-to-end reset test with a throwaway account passed 15/15 (register → forgot → token from dev log → bad-token 400 → reset → reuse rejected → old password 401 → new password login → SSE progress events → chat graceful error).
+
 ## Verification baseline (current)
 
 | Check | Result |
@@ -143,16 +154,17 @@ The requested Next.js/PostgreSQL subscription spec was adapted to the actual sta
 | Web lint + typecheck (Next ESLint) | ✅ clean |
 | Backend `tsc` + unit tests (`node:test`) | ✅ 10/10 |
 | Mobile `tsc` | ✅ clean |
-| Production build (Next.js, 12 routes) | ✅ |
+| Production build (Next.js, 13 app routes + custom 404) | ✅ |
 | `scripts/verify-full-stack.mjs` | ✅ 26/26 |
-| `scripts/probe-api.mjs` | ✅ 17/17 |
+| `scripts/probe-api.mjs` | ✅ 21/21 |
 | `scripts/test-auth.mjs` | ✅ 15/15 |
 | `scripts/create-premium-tester.mjs` | ✅ PRO/ACTIVE |
 
 ## Known remaining items
 
 - **Google OAuth activation:** set `GOOGLE_CLIENT_ID/SECRET` (+ redirect URI) in `apps/backend/.env` — code is complete and guarded.
-- **Apple sign-in:** UI button exists with an honest notice; needs an Apple Developer setup + `/auth/apple` endpoint.
+- **Apple sign-in:** UI button + `GET /auth/apple` endpoint exist (structured 503, `apple: false` in providers); activation needs an Apple Developer account and OAuth configuration.
+- **Reset emails:** password-reset links are logged by the API in dev; wire an email provider in production to deliver them (flow + token storage are complete).
 - **`ADMIN_EMAILS`:** set in production so only admins can approve subscriptions (dev fallback allows any authenticated user).
 - **Provider keys:** live enrichment quality depends on `SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY` in `apps/backend/.env`.
 - **Git history note:** phases before `fd3e6f8` (2026-12-11 → 2026-12-12) were developed locally and landed in that single migration commit; this log reconstructs them from the session record.

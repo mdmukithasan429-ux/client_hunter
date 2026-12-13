@@ -13,6 +13,17 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+/** POST /auth/forgot-password */
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+});
+
+/** POST /auth/reset-password */
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(10, 'Invalid reset token'),
+  password: z.string().min(8, 'Password must be at least 8 characters long'),
+});
+
 /** POST /subscriptions/request */
 export const subscriptionRequestSchema = z.object({
   transactionId: z.string().trim().min(3, 'Transaction ID must be at least 3 characters long'),

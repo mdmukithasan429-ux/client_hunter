@@ -344,8 +344,11 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 | POST | `/chat` | Nova AI assistant (Gemini, 20s timeout) |
 | POST | `/auth/register` | Sign up → FREE/EXPIRED + JWT cookie |
 | POST | `/auth/login` | Sign in → JWT cookie (plan/subStatus claims) |
+| POST | `/auth/forgot-password` | Request reset link (generic response; SHA-256-hashed token, 30-min expiry) |
+| POST | `/auth/reset-password` | Set new password with single-use token |
+| GET | `/auth/apple` | Apple sign-in stub → structured 503 until Apple Developer OAuth is configured |
 | POST | `/auth/logout` | Clear session |
-| GET | `/auth/providers` |Enabled auth providers (`{ google: boolean }`) |
+| GET | `/auth/providers` |Enabled auth providers (`{ google: boolean, apple: boolean }`) |
 | GET | `/auth/google` + `/callback` | Google OAuth (needs `GOOGLE_CLIENT_ID/SECRET`; local users are provisioned on first sign-in) |
 | GET | `/auth/me` | Current user |
 | POST | `/subscriptions/request` | Submit bKash/Nagad TrxID (PENDING) |

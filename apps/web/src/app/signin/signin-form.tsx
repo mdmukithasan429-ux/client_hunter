@@ -28,6 +28,7 @@ export function SignInForm() {
           ? "Google sign-in failed. Please try again or use email."
           : "";
   const error = submitError || oauthError;
+  const resetDone = searchParams.get("reset") === "1";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +62,12 @@ export function SignInForm() {
         Sign in to continue to your lead intelligence workspace.
       </p>
 
+      {resetDone && !error && (
+        <p role="status" className="mt-5 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm font-semibold text-emerald-300">
+          Password updated successfully — sign in with your new password.
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="mt-5 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm font-semibold text-rose-300">
           {error}
@@ -86,9 +93,14 @@ export function SignInForm() {
           />
         </div>
         <div>
-          <label htmlFor="signin-password" className="field-label">
-            Password
-          </label>
+          <div className="flex items-center justify-between">
+            <label htmlFor="signin-password" className="field-label">
+              Password
+            </label>
+            <Link href="/forgot-password" className="mb-2 text-[13px] font-bold text-brand-orange underline-offset-4 transition hover:underline">
+              Forgot password?
+            </Link>
+          </div>
           <input
             id="signin-password"
             name="password"

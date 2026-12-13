@@ -12,7 +12,7 @@ import {
   fetchGoogleProfile,
   isGoogleOAuthConfigured,
 } from '../utils/google';
-import { registerSchema, loginSchema } from '../validations/auth';
+import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from '../validations/auth';
 import { PlanType, SubStatus } from '../types';
 
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days, matches JWT_EXPIRES_IN
@@ -124,12 +124,90 @@ export class AuthController {
     }
   }
 
+  /**
+   * POST /auth/forgot-password — always returns the same generic message to
+   * avoid account enumeration. When the account exists, a raw reset token is
+   * generated, only its SHA-256 hash is stored (30 min expiry), and the reset
+   * link is logged (dev) — wire an email provider in production to deliver it.
+   */
+  static async forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email } = forgotPasswordSchema.parse(req.body);
+      const user = await prisma.user.findUnique({ where: { email } });
+
+      if (user) {
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            passwordResetTokenHash: tokenHash,
+            passwordResetExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          },
+        });
+        console.log(
+          `[auth] Password reset requested for ${email}. Reset link (dev log): ${env.FRONTEND_URL}/reset-password?token=${rawToken}`,
+        );
+      }
+
+      ApiResponse.success(res, {
+        message: 'If an account exists for that email, a password reset link has been sent.',
+        data: null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** POST /auth/reset-password — verify hashed token + expiry, then set the new password. */
+  static async resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { token, password } = resetPasswordSchema.parse(req.body);
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+
+      const user = await prisma.user.findFirst({
+        where: {
+          passwordResetTokenHash: tokenHash,
+          passwordResetExpiresAt: { gt: new Date() },
+        },
+      });
+      if (!user) {
+        throw AppError.badRequest('This reset link is invalid or has expired. Request a new one.');
+      }
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          password: await hashPassword(password),
+          passwordResetTokenHash: null,
+          passwordResetExpiresAt: null,
+        },
+      });
+
+      ApiResponse.success(res, {
+        message: 'Password updated successfully. Please sign in.',
+        data: null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** Apple sign-in is not wired up — structured 503 so clients can degrade gracefully. */
+  static async appleSignIn(_req: Request, res: Response): Promise<void> {
+    res.status(503).json({
+      success: false,
+      status: 'error',
+      message: 'Apple sign-in is not configured on the server (requires an Apple Developer account and /auth/apple OAuth setup).',
+    });
+  }
+
   /** Public provider availability for the frontend (e.g. Google button). */
   static async providers(_req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       ApiResponse.success(res, {
         message: 'Auth providers retrieved successfully.',
-        data: { google: isGoogleOAuthConfigured() },
+        data: { google: isGoogleOAuthConfigured(), apple: false },
       });
     } catch (err) {
       next(err);

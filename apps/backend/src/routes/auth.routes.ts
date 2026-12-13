@@ -14,6 +14,9 @@ const authAttemptLimiter = createRateLimiter({
 authRouter.post('/register', authAttemptLimiter, AuthController.register);
 authRouter.post('/login', authAttemptLimiter, AuthController.login);
 authRouter.post('/logout', AuthController.logout);
+authRouter.post('/forgot-password', authAttemptLimiter, AuthController.forgotPassword);
+authRouter.post('/reset-password', authAttemptLimiter, AuthController.resetPassword);
+authRouter.get('/apple', AuthController.appleSignIn);
 authRouter.get('/me', requireAuth, AuthController.me);
 authRouter.get('/providers', AuthController.providers);
 authRouter.get('/google', AuthController.googleRedirect);

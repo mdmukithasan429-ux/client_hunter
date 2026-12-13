@@ -131,6 +131,20 @@ export const authApi = {
     return result;
   },
 
+  async forgotPassword(email: string): Promise<void> {
+    await apiFetch("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+  },
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    await apiFetch("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token: token.trim(), password }),
+    });
+  },
+
   async me(): Promise<AuthUser> {
     return apiFetch<AuthUser>("/auth/me");
   },
@@ -204,6 +218,17 @@ export const subscriptionApi = {
       method: "POST",
       body: JSON.stringify(input),
     });
+  },
+};
+
+export const chatApi = {
+  async send(message: string, history: Array<{ role: string; content: string }>): Promise<string> {
+    const data = await apiFetch<{ reply?: string }>("/chat", {
+      method: "POST",
+      body: JSON.stringify({ message, history }),
+      timeoutMs: 30000,
+    });
+    return data.reply ?? "";
   },
 };
 

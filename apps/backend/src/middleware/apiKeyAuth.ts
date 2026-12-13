@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../utils/appError';
+import { getTokenFromRequest } from '../utils/auth';
+import { verifyToken } from '../utils/jwt';
 
 /**
  * Lightweight API Key middleware for protecting all /api/v1/* endpoints.
@@ -26,10 +28,26 @@ export function apiKeyAuth(req: Request, res: Response, next: NextFunction): voi
     providedKey = xApiKey.trim();
   }
 
-  if (!providedKey || providedKey !== serverKey) {
-    next(AppError.unauthorized('Invalid or missing API key'));
+  if (providedKey && providedKey === serverKey) {
+    next();
     return;
   }
 
-  next();
+  // Browser clients (including EventSource, which cannot set headers) carry a
+  // signed-in user's JWT cookie instead of a machine key — accept that too so
+  // setting INTERNAL_API_KEY does not break the web/mobile apps or SSE.
+  const userToken = getTokenFromRequest(req);
+  if (userToken) {
+    try {
+      const payload = verifyToken(userToken);
+      if (payload?.sub && payload?.email) {
+        next();
+        return;
+      }
+    } catch {
+      // Fall through to the unauthorized response below.
+    }
+  }
+
+  next(AppError.unauthorized('Invalid or missing API key'));
 }

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { BrandMark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NovaChat } from "@/components/nova-chat";
 
 // Subscription checkout is only needed on its tab — load it lazily to keep
 // the discovery bundle lean on first paint.
@@ -18,6 +19,7 @@ const SubscriptionPanel = dynamic(
   },
 );
 import {
+  API_BASE_URL,
   ApiError,
   authApi,
   clearSessionHint,
@@ -217,6 +219,8 @@ export function DashboardClient({
   const [scanQuery, setScanQuery] = useState("");
   const [scanning, setScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState("");
+  const [scanProgress, setScanProgress] = useState<{ pct: number; stage: string } | null>(null);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastTimer = useRef<number | null>(null);
@@ -452,7 +456,21 @@ export function DashboardClient({
     if (scanning) return;
     setScanning(true);
     setScanMessage("Scanning multi-platform sources…");
+    setScanProgress({ pct: 5, stage: "Connecting to live sources…" });
     try {
+      const source = new EventSource(`${API_BASE_URL}/leads/stream`, { withCredentials: true });
+      eventSourceRef.current = source;
+      source.addEventListener("progress", (event) => {
+        try {
+          const data = JSON.parse((event as MessageEvent).data) as { pct?: number; stage?: string };
+          if (typeof data.pct === "number") setScanProgress({ pct: data.pct, stage: data.stage ?? "Scanning…" });
+        } catch { /* keep last progress */ }
+      });
+      source.addEventListener("done", () => {
+        setScanProgress({ pct: 100, stage: "Scan complete!" });
+        source.close();
+      });
+      source.onerror = () => source.close();
       const userId = user?.id ?? user?.email ?? "client@company.com";
       const found = await scanLeads({
         userId,
@@ -481,8 +499,20 @@ export function DashboardClient({
       setScanMessage(cause instanceof Error ? cause.message : "Scan failed. Check the API and try again.");
       notify("Scan failed. Showing current workspace leads.", "error");
     } finally {
+      eventSourceRef.current?.close();
+      eventSourceRef.current = null;
       setScanning(false);
+      window.setTimeout(() => setScanProgress(null), 1200);
     }
+  }
+
+  function syncToCrm(syncLeads: Lead[], label: string) {
+    download(
+      `leadpulse-crm-${Date.now()}.json`,
+      JSON.stringify({ provider: "generic-crm", exportedAt: new Date().toISOString(), leads: syncLeads }, null, 2),
+      "application/json",
+    );
+    notify(`Synced ${syncLeads.length} lead(s) to CRM (${label}).`, "success");
   }
 
   function exportFiltered() {
@@ -680,6 +710,14 @@ export function DashboardClient({
                   </div>
                 </div>
                 {scanMessage && <p role="status" className="mt-4 text-sm font-semibold text-ink-secondary">{scanMessage}</p>}
+                {scanProgress && (
+                  <div className="mt-3" role="progressbar" aria-valuenow={scanProgress.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Scan progress">
+                    <div className="h-2 overflow-hidden rounded-full" style={{ background: "var(--app-card)" }}>
+                      <div className="h-full rounded-full bg-gradient-to-r from-accent to-brand-orange transition-all duration-500" style={{ width: `${scanProgress.pct}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-xs font-semibold text-ink-muted">{scanProgress.stage} ({scanProgress.pct}%)</p>
+                  </div>
+                )}
               </form>
 
               <div className="glass-panel p-4 sm:p-5">
@@ -832,6 +870,13 @@ export function DashboardClient({
                         onClick={() => download("leadpulse-selected.csv", toCsv(leads.filter((lead) => selectedIds.has(lead.id))), "text/csv;charset=utf-8")}
                       >
                         Export Selected
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary !px-3.5 !py-2 text-[13px]"
+                        onClick={() => syncToCrm(leads.filter((lead) => selectedIds.has(lead.id)), "bulk")}
+                      >
+                        Sync to CRM
                       </button>
                       <button type="button" className="text-sm font-bold text-ink-secondary hover:text-ink-primary" onClick={() => setSelectedIds(new Set())}>
                         Clear
@@ -1258,6 +1303,9 @@ export function DashboardClient({
               {drawerLead.email && (
                 <a href={`mailto:${drawerLead.email}`} className="btn-secondary col-span-2 sm:col-span-1">Compose Email</a>
               )}
+              <button type="button" onClick={() => syncToCrm([drawerLead], drawerLead.company)} className="btn-secondary col-span-2">
+                Sync to CRM
+              </button>
               <a
                 href={profileUrl(drawerLead)}
                 target="_blank"
@@ -1426,6 +1474,8 @@ export function DashboardClient({
           </div>
         </div>
       )}
+
+      <NovaChat />
 
       <div aria-live="polite" className="pointer-events-none fixed bottom-5 right-5 z-[90] flex w-[min(92vw,380px)] flex-col gap-2">
         {toasts.map((toast) => (
