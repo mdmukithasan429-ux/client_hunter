@@ -76,9 +76,16 @@ function errorMessage(payload: unknown, fallback: string): string {
 
 type ApiInit = RequestInit & { timeoutMs?: number };
 
+/** Bearer token for cross-origin deployments (where Lax cookies won't send on fetch). Tab-scoped storage only. */
+export const AUTH_TOKEN_SESSION_KEY = "leadpulse_token";
+
 function getStoredBearerToken(): string | null {
   if (typeof window === "undefined") return null;
   try {
+    const sessionToken = window.sessionStorage.getItem(AUTH_TOKEN_SESSION_KEY);
+    if (sessionToken?.trim()) return sessionToken.trim();
+    // Legacy migration: tokens persisted by older builds in the localStorage
+    // hint are honored until the next login/logout rewrites storage.
     const raw = window.localStorage.getItem(AUTH_HINT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { token?: unknown };
@@ -170,17 +177,28 @@ export function hasSessionHint(): boolean {
 }
 
 export function saveSessionHint(session: AuthResponse): void {
-  // Hint only — the JWT itself lives solely in the HTTP-only cookie + API
-  // responses in memory. Never persist tokens in localStorage (XSS exposure);
-  // the hint's only job is "was someone signed in on this device?".
+  // The localStorage hint carries only the email (existence check). The JWT
+  // for cross-origin Bearer fallback lives in sessionStorage (tab-scoped,
+  // cleared on tab close/logout) — never in localStorage. Same-origin
+  // deployments authenticate via the HTTP-only cookie regardless.
   window.localStorage.setItem(
     AUTH_HINT_KEY,
     JSON.stringify({ email: session.user.email }),
   );
+  try {
+    window.sessionStorage.setItem(AUTH_TOKEN_SESSION_KEY, session.token);
+  } catch {
+    // Storage unavailable — cookie auth still applies same-origin.
+  }
 }
 
 export function clearSessionHint(): void {
   window.localStorage.removeItem(AUTH_HINT_KEY);
+  try {
+    window.sessionStorage.removeItem(AUTH_TOKEN_SESSION_KEY);
+  } catch {
+    // Storage unavailable; nothing else to clear.
+  }
 }
 
 export const authApi = {

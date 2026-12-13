@@ -7,16 +7,34 @@ import { Card, SectionTitle, StatCard, Pill } from '../components/UI';
 import { metrics, leads as mockLeads } from '../data/mock';
 import { fetchHealth, fetchLeads } from '../services/api';
 
+const SAMPLE_PIPELINE = [
+  { label: 'New', value: 42, color: colors.primary },
+  { label: 'Contacted', value: 28, color: colors.cyan },
+  { label: 'Qualified', value: 19, color: colors.warning },
+  { label: 'Won', value: 11, color: colors.success },
+];
+
 export function DashboardScreen() {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [leadCount, setLeadCount] = useState<number>(mockLeads.length);
+  const [pipeline, setPipeline] = useState(SAMPLE_PIPELINE);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = async () => {
     setRefreshing(true);
-    const [ok, apiLeads] = await Promise.all([fetchHealth(), fetchLeads().catch(() => [])]);
+    const [ok, apiLeads] = await Promise.all([fetchHealth(), fetchLeads().catch(() => null)]);
     setApiOnline(ok);
-    if (apiLeads.length > 0) setLeadCount(apiLeads.length);
+    if (apiLeads) {
+      setLeadCount(apiLeads.length);
+      const countFor = (stage: string) =>
+        apiLeads.filter((l) => (l.pipelineStage || 'discovered').toLowerCase() === stage).length;
+      setPipeline([
+        { label: 'New', value: countFor('discovered'), color: colors.primary },
+        { label: 'Contacted', value: countFor('contacted'), color: colors.cyan },
+        { label: 'Qualified', value: countFor('qualified'), color: colors.warning },
+        { label: 'Won', value: countFor('won'), color: colors.success },
+      ]);
+    }
     setRefreshing(false);
   };
 
@@ -65,19 +83,22 @@ export function DashboardScreen() {
 
         <Card style={{ marginTop: 16 }}>
           <SectionTitle title="Pipeline Snapshot" subtitle="Quick view by stage" />
-          {[
-            { label: 'New', value: 42, color: colors.primary },
-            { label: 'Contacted', value: 28, color: colors.cyan },
-            { label: 'Qualified', value: 19, color: colors.warning },
-            { label: 'Won', value: 11, color: colors.success },
-          ].map((row) => (
+          {pipeline.map((row) => (
             <View key={row.label} style={styles.pipelineRow}>
               <View style={styles.pipelineLabelWrap}>
                 <Text style={styles.pipelineLabel}>{row.label}</Text>
                 <Text style={styles.pipelineValue}>{row.value}</Text>
               </View>
               <View style={styles.barTrack}>
-                <View style={[styles.barFill, { width: `${Math.min(100, row.value * 2)}%`, backgroundColor: row.color }]} />
+                <View
+                  style={[
+                    styles.barFill,
+                    {
+                      width: `${Math.max(0, Math.min(100, (row.value / Math.max(1, ...pipeline.map((r) => r.value))) * 100))}%`,
+                      backgroundColor: row.color,
+                    },
+                  ]}
+                />
               </View>
             </View>
           ))}

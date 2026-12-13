@@ -8,24 +8,43 @@ import { leads as mockLeads } from '../data/mock';
 import { fetchLeads, ApiLead } from '../services/api';
 import { Lead } from '../types';
 
+function mapStage(stage?: string | null): Lead['status'] {
+  const key = (stage || '').toLowerCase();
+  if (key === 'qualified') return 'qualified';
+  if (key === 'contacted') return 'contacted';
+  if (key === 'won') return 'won';
+  return 'new';
+}
+
+function leadScore(l: ApiLead, idx: number): number {
+  if (typeof l.confidence === 'number' && l.confidence > 0) {
+    return Math.round(l.confidence <= 1 ? l.confidence * 100 : l.confidence);
+  }
+  // Deterministic fallback (same hash style as web) — never index-fabricated.
+  const seed = l.id || l.name || String(idx);
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  return 72 + (hash % 27);
+}
+
 function mapApiLead(l: ApiLead, idx: number): Lead {
-  const score = Math.max(60, 98 - idx * 3);
   return {
     id: l.id || String(idx),
     name: l.name || 'Unknown',
     title: l.jobTitle || 'Decision Maker',
     company: l.company || 'Unknown Company',
     email: l.email || 'N/A',
-    location: 'N/A',
-    industry: 'B2B',
-    score,
+    phone: l.phone || undefined,
+    location: l.location || 'N/A',
+    industry: l.industry || 'B2B',
+    score: leadScore(l, idx),
     verified: (l.verificationStatus || '').toUpperCase() === 'VERIFIED' ? 'verified' : (l.verificationStatus || '').toUpperCase() === 'CATCH_ALL' ? 'catch-all' : 'unknown',
-    status: 'new',
+    status: mapStage(l.pipelineStage),
     source: l.sourcePlatform || 'API',
     linkedinUrl: l.linkedinUrl || undefined,
     avatarColor: ['#6366F1', '#EC4899', '#06B6D4', '#F59E0B', '#10B981'][idx % 5],
     tags: [l.sourcePlatform || 'Lead'],
-    notes: l.domain ? `Domain: ${l.domain}` : undefined,
+    notes: l.notes || l.intentSignal || (l.domain ? `Domain: ${l.domain}` : undefined),
   };
 }
 

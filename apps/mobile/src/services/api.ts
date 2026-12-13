@@ -134,6 +134,15 @@ export type ApiLead = {
   jobTitle?: string | null;
   company: string;
   email?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  industry?: string | null;
+  companySize?: string | null;
+  intentSignal?: string | null;
+  confidence?: number | null;
+  pipelineStage?: string | null;
+  notes?: string | null;
+  saved?: boolean | null;
   verificationStatus?: string | null;
   sourcePlatform?: string | null;
   linkedinUrl?: string | null;
@@ -152,9 +161,10 @@ export async function fetchLeads(): Promise<ApiLead[]> {
   return [];
 }
 
-export async function fetchHealth(): Promise<boolean> {
+export async function fetchHealth(customBaseUrl?: string): Promise<boolean> {
   try {
-    const response = await fetch(`${API_BASE_URL}/health`);
+    const base = customBaseUrl?.trim() ? normalizeBaseUrl(customBaseUrl) : API_BASE_URL;
+    const response = await fetch(`${base}/health`);
     return response.ok;
   } catch {
     return false;

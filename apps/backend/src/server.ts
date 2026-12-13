@@ -31,7 +31,7 @@ async function bootstrap() {
     console.log(`Environment: ${env.NODE_ENV}`);
     console.log(`API Base:    http://0.0.0.0:${env.PORT}${env.API_PREFIX}`);
     console.log(`Healthcheck: http://0.0.0.0:${env.PORT}${env.API_PREFIX}/health`);
-    console.log(`CORS Allowed: All origins (origin: true, credentials: true)`);
+    console.log(`CORS Allowed: ${env.CORS_ORIGINS.length} configured origin(s) + localhost/*.vercel.app (credentials: true)`);
     console.log('====================================================');
   });
 

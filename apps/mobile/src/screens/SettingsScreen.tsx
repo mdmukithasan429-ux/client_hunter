@@ -11,7 +11,7 @@ export function SettingsScreen() {
 
   const check = async () => {
     setStatus('unknown');
-    const ok = await fetchHealth();
+    const ok = await fetchHealth(apiUrl);
     setStatus(ok ? 'online' : 'offline');
   };
 
@@ -27,7 +27,7 @@ export function SettingsScreen() {
           <SectionTitle title="Backend API" subtitle="React Native frontend connects to the TypeScript API." />
           <Text style={styles.label}>API Base URL</Text>
           <TextInput value={apiUrl} onChangeText={setApiUrl} style={styles.input} autoCapitalize='none' />
-          <Text style={styles.help}>Default is loaded from EXPO_PUBLIC_API_URL. For local Android emulator use 10.0.2.2.</Text>
+          <Text style={styles.help}>Default is loaded from EXPO_PUBLIC_API_URL. For local Android emulator use 10.0.2.2. Checking uses the URL above; restart the app with EXPO_PUBLIC_API_URL set to change it permanently.</Text>
           <View style={styles.row}>
             <Pill label={status === 'unknown' ? 'Checking...' : status === 'online' ? 'API Online' : 'API Offline'} tone={status === 'online' ? 'success' : status === 'offline' ? 'warning' : 'default'} />
             <PrimaryButton label="Check Status" onPress={check} variant="secondary" style={{ paddingVertical: 10 }} />
@@ -35,11 +35,11 @@ export function SettingsScreen() {
         </Card>
 
         <Card style={{ marginTop: 16 }}>
-          <SectionTitle title="Project Stack" subtitle="Current migration target" />
+          <SectionTitle title="Project Stack" subtitle="Implemented with" />
           {[
             ['Frontend', 'React Native (Expo) + TypeScript'],
             ['Backend', 'Node.js + Express + TypeScript'],
-            ['ORM / DB', 'Prisma + SQLite'],
+            ['ORM / DB', 'Prisma + PostgreSQL (Supabase)'],
             ['API', 'REST (/api/v1)'],
           ].map(([k, v]) => (
             <View key={k} style={styles.infoRow}>

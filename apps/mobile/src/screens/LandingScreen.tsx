@@ -23,7 +23,7 @@ export function LandingScreen({ navigation }: any) {
         </View>
 
         <View style={styles.hero}>
-          <Pill label="React Native + TypeScript + Prisma/SQLite" tone="primary" />
+          <Pill label="React Native + TypeScript + Prisma/PostgreSQL" tone="primary" />
           <Text style={styles.title}>Find verified B2B leads.{"\n"}<Text style={styles.titleAccent}>Move faster with AI.</Text></Text>
           <Text style={styles.subtitle}>
             LeadPulse AI helps teams discover prospects, verify contact data, and manage outreach from one clean workspace.

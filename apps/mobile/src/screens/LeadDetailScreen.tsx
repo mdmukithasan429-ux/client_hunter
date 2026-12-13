@@ -30,6 +30,8 @@ export function LeadDetailScreen({ route }: any) {
           <SectionTitle title="Contact Information" />
           {[
             ['Email', lead.email],
+            ['Title', lead.title],
+            ['Phone', lead.phone || 'N/A'],
             ['Company', lead.company],
             ['Location', lead.location || 'N/A'],
             ['Industry', lead.industry || 'B2B'],
@@ -49,7 +51,9 @@ export function LeadDetailScreen({ route }: any) {
         </Card>
 
         <View style={styles.actions}>
-          <PrimaryButton label="Compose Email" onPress={() => Linking.openURL(`mailto:${lead.email}`)} style={{ flex: 1 }} />
+          {String(lead.email).includes('@') && (
+            <PrimaryButton label="Compose Email" onPress={() => Linking.openURL(`mailto:${lead.email}`)} style={{ flex: 1 }} />
+          )}
           <PrimaryButton label="Open LinkedIn" variant="secondary" onPress={() => Linking.openURL(lead.linkedinUrl || 'https://www.linkedin.com/search/results/people/')} style={{ flex: 1 }} />
         </View>
       </ScrollView>

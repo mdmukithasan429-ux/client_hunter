@@ -43,7 +43,7 @@ export function GoogleButton({ mode }: { mode: "signin" | "signup" }) {
 
   function onAppleClick() {
     setNotice(
-      "Apple sign-in isn't configured on this server yet. It requires an Apple Developer account and an /auth/apple endpoint on the API — email sign-in works meanwhile.",
+      "Apple sign-in isn't configured on this server yet — the API's /auth/apple endpoint returns not-configured until Apple Developer OAuth credentials are set up. Email sign-in works meanwhile.",
     );
   }
 

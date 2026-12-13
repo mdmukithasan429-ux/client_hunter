@@ -6,6 +6,7 @@ export type Lead = {
   title: string;
   company: string;
   email: string;
+  phone?: string;
   location: string;
   industry: string;
   score: number;
