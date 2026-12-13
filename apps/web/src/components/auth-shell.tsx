@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "./brand";
+import { BrandLogo } from "./brand-icon";
 import { ThemeToggle } from "./theme-toggle";
 
 const POINTS = [
@@ -50,9 +51,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             }}
           />
           <Link href="/" className="relative w-fit rounded-lg" aria-label="LeadPulse AI home">
-            <span className="text-white [&_.text-ink-primary]:!text-white">
-              <BrandMark />
-            </span>
+            <BrandLogo variant="navbar" theme="dark" animated={false} />
           </Link>
           <div className="relative mt-auto max-w-xl">
             <h2 className="font-display text-5xl font-black leading-[1.05] tracking-tight">

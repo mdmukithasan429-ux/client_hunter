@@ -5,9 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "splash": {
+      "image": "./assets/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#07090E"
+      "backgroundColor": "#10243B"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -17,7 +19,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#07090E"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#10243B"
       }
     },
     "web": {
