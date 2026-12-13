@@ -2,20 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
+import { AppleBrandLogo, GoogleBrandLogo } from "./brand-icon";
 
-function GoogleIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
-      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
-      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
-      <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.83z" />
-      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06l3.66 2.83c.87-2.6 3.3-4.51 6.16-4.51z" />
-    </svg>
-  );
-}
-
+/**
+ * Branded social OAuth row (Google + Apple) for the auth pages.
+ * Google becomes a live redirect when the backend reports it configured via
+ * GET /auth/providers; Apple shows a setup notice until an Apple OAuth
+ * endpoint is configured on the API.
+ */
 export function GoogleButton({ mode }: { mode: "signin" | "signup" }) {
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [googleConfigured, setGoogleConfigured] = useState<boolean | null>(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -23,46 +19,67 @@ export function GoogleButton({ mode }: { mode: "signin" | "signup" }) {
     fetch(`${API_BASE_URL}/auth/providers`, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (!cancelled) setConfigured(Boolean(json?.data?.google));
+        if (!cancelled) setGoogleConfigured(Boolean(json?.data?.google));
       })
       .catch(() => {
-        if (!cancelled) setConfigured(false);
+        if (!cancelled) setGoogleConfigured(false);
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  function onClick() {
-    if (configured) {
+  function onGoogleClick() {
+    if (googleConfigured) {
       // External OAuth endpoint on the API origin — full-page navigation is required.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = `${API_BASE_URL}/auth/google`;
       return;
     }
-    setNotice("Google sign-in isn't configured on this server yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the backend .env, then restart the API.");
+    setNotice(
+      "Google sign-in isn't configured on this server yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the backend .env, then restart the API.",
+    );
   }
 
-  const label = mode === "signin" ? "Continue with Google" : "Sign up with Google";
+  function onAppleClick() {
+    setNotice(
+      "Apple sign-in isn't configured on this server yet. It requires an Apple Developer account and an /auth/apple endpoint on the API — email sign-in works meanwhile.",
+    );
+  }
+
+  const verb = mode === "signin" ? "Continue" : "Sign up";
 
   return (
     <div className="mt-6">
       <div className="flex items-center gap-3" aria-hidden="true">
         <span className="h-px flex-1" style={{ background: "var(--app-border)" }} />
-        <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">or</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">or continue another way</span>
         <span className="h-px flex-1" style={{ background: "var(--app-border)" }} />
       </div>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-describedby={notice ? "google-button-notice" : undefined}
-        className="btn-secondary mt-4 w-full !py-3.5 !text-[15px]"
-      >
-        <GoogleIcon />
-        {label}
-      </button>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={onGoogleClick}
+          aria-describedby={notice ? "oauth-button-notice" : undefined}
+          className="btn-secondary w-full !py-3 text-[13px]"
+        >
+          <GoogleBrandLogo className="h-[18px] w-[18px] shrink-0" />
+          {verb} with Google
+        </button>
+        <button
+          type="button"
+          onClick={onAppleClick}
+          aria-describedby={notice ? "oauth-button-notice" : undefined}
+          className="btn-secondary w-full !py-3 text-[13px]"
+        >
+          <AppleBrandLogo className="h-[18px] w-[18px] shrink-0" />
+          {verb} with Apple
+        </button>
+      </div>
+
       {notice && (
-        <p id="google-button-notice" role="status" className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-medium text-amber-300">
+        <p id="oauth-button-notice" role="status" className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-medium text-amber-300">
           {notice}
         </p>
       )}

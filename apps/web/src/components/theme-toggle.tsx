@@ -25,6 +25,12 @@ function getServerThemeSnapshot(): Theme {
   return "dark";
 }
 
+/** Reactive light-theme flag (mirrors the toggle's external store). */
+export function useIsLightTheme(): boolean {
+  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
+  return theme === "light";
+}
+
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
   const isLight = theme === "light";

@@ -4,11 +4,14 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { BrandLogo } from "@/components/brand-icon";
 import { GoogleButton } from "@/components/google-button";
+import { useIsLightTheme } from "@/components/theme-toggle";
 import { authApi, friendlyAuthError } from "@/lib/api";
 
 export function SignInForm() {
   const router = useRouter();
+  const isLight = useIsLightTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitError, setSubmitError] = useState("");
@@ -50,7 +53,10 @@ export function SignInForm() {
 
   return (
     <div className="glass-panel animate-rise-in p-7 sm:p-9">
-      <h1 className="font-display text-3xl font-black tracking-tight text-ink-primary">Welcome back</h1>
+      <div className="mb-6 flex justify-center">
+        <BrandLogo variant="auth" theme={isLight ? "light" : "dark"} animated={false} />
+      </div>
+      <h1 className="text-center font-display text-3xl font-black tracking-tight text-ink-primary">Welcome back</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">
         Sign in to continue to your lead intelligence workspace.
       </p>
