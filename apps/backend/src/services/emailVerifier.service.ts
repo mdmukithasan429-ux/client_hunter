@@ -4,7 +4,7 @@ import { env } from '../config/env';
 
 export interface EmailVerificationResult {
   email: string;
-  status: 'VERIFIED' | 'UNVERIFIED';
+  status: 'VERIFIED' | 'UNVERIFIED' | 'CATCH_ALL';
 }
 
 export const emailVerifierService = {
@@ -75,12 +75,13 @@ export const emailVerifierService = {
         timeout,
       ]);
 
-      if (res.valid) {
-        return { valid: true };
-      }
-
       const smtpReason = res.validators?.smtp?.reason?.toLowerCase() || '';
       const isCatchAll = smtpReason.includes('catch-all') || smtpReason.includes('catch all');
+
+      // Catch-all domains accept any local part — report as catch-all, not verified.
+      if (res.valid && !isCatchAll) {
+        return { valid: true, isCatchAll: false };
+      }
 
       return {
         valid: false,
@@ -136,7 +137,7 @@ export const emailVerifierService = {
 
             if (result.isCatchAll) {
               console.log(`   ℹ️ [EmailVerifier] Catch-all domain detected for ${domain}.`);
-              return { email: permutations[0], status: 'VERIFIED' as const };
+              return { email: permutations[0], status: 'CATCH_ALL' as const };
             }
           } catch (err: any) {
             console.log(`   [warn] Validation error on ${email}: ${err.message}`);

@@ -470,7 +470,13 @@ export function DashboardClient({
   }
 
   function isDbLead(lead: Lead): boolean {
-    return source === "api" && !lead.id.startsWith("sample-") && !lead.id.startsWith("local_");
+    return (
+      source === "api" &&
+      typeof lead.id === "string" &&
+      lead.id.length > 0 &&
+      !lead.id.startsWith("sample-") &&
+      !lead.id.startsWith("local_")
+    );
   }
 
   function patchLeadLocal(id: string, patch: Partial<Lead>) {

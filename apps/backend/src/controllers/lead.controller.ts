@@ -15,6 +15,7 @@ import { scraperService } from '../services/scraper.service';
 import { loadLeadsFromDisk, saveLeadsToDisk } from '../utils/localStore';
 import { createLeadSchema, updateLeadSchema, bulkLeadSchema } from '../validations/crm';
 import { isStrictAdmin } from '../middleware/auth.middleware';
+import type { EnrichedLead } from '../types/lead.types';
 import type { Lead } from '@prisma/client';
 
 // In-Memory Lead Store backed by disk persistence (server/data/leads.json)
@@ -44,6 +45,61 @@ function assertLeadAccess(req: Request, lead: { userId?: string | null }): void 
   if (scope && lead.userId && lead.userId !== scope) {
     throw AppError.notFound('Lead not found');
   }
+}
+
+/** Map a discovered lead to Prisma create data (CRM fields included; unverified by default). */
+export function buildLeadCreateData(l: EnrichedLead, userId: string) {
+  return {
+    userId,
+    name: l.name,
+    jobTitle: l.jobTitle ?? undefined,
+    company: l.company,
+    email: l.email ?? undefined,
+    linkedinUrl: l.linkedinUrl ?? undefined,
+    domain: l.domain ?? undefined,
+    sourcePlatform: l.sourcePlatform || 'LinkedIn',
+    verificationStatus: l.verificationStatus || 'UNVERIFIED',
+    phone: typeof l.phone === 'string' ? l.phone : undefined,
+    location: typeof l.location === 'string' ? l.location : undefined,
+    industry: typeof l.industry === 'string' ? l.industry : undefined,
+    companySize: typeof l.companySize === 'string' ? l.companySize : undefined,
+    intentSignal: typeof l.intentSignal === 'string' ? l.intentSignal : undefined,
+    confidence: typeof l.confidence === 'number' ? l.confidence : undefined,
+    pipelineStage: 'discovered',
+  };
+}
+
+/**
+ * Persist scanned leads deduplicated by (userId, linkedinUrl) — the schema's
+ * unique constraint makes rescans idempotent instead of duplicating rows.
+ * Returns DB rows (with real ids) in the same order as the input.
+ */
+export async function persistScannedLeadsToDb(userId: string, enriched: EnrichedLead[]): Promise<Lead[]> {
+  const rows: Lead[] = [];
+  const CHUNK = 5;
+  for (let i = 0; i < enriched.length; i += CHUNK) {
+    const slice = enriched.slice(i, i + CHUNK);
+    const persisted = await Promise.all(
+      slice.map(async (l) => {
+        const data = buildLeadCreateData(l, userId);
+        const url = data.linkedinUrl?.trim();
+        if (url) {
+          try {
+            return await prisma.lead.upsert({
+              where: { userId_linkedinUrl: { userId, linkedinUrl: url } },
+              update: {},
+              create: data,
+            });
+          } catch {
+            // Fall through to a plain create (e.g. transient conflict).
+          }
+        }
+        return prisma.lead.create({ data });
+      }),
+    );
+    rows.push(...persisted);
+  }
+  return rows;
 }
 
 export class LeadController {
@@ -500,6 +556,9 @@ export class LeadController {
       saveLeadsToDisk(inMemoryLeadStore);
 
       // ── Circuit Breaker: ONLY attempt Prisma write if isDbConnected is true ──
+      // Response leads carry real DB ids (merged over enrichment extras) so
+      // CRM actions (stage/saved/edit/delete) work immediately after a scan.
+      let responseLeads: unknown[] = enriched;
       if (isDbConnected) {
         try {
           let targetUserId = payload.userId;
@@ -520,27 +579,9 @@ export class LeadController {
           }
 
           if (enriched.length > 0) {
-            await prisma.lead.createMany({
-              data: enriched.map((l) => ({
-                userId: targetUserId,
-                name: l.name,
-                jobTitle: l.jobTitle ?? undefined,
-                company: l.company,
-                email: l.email ?? undefined,
-                linkedinUrl: l.linkedinUrl ?? undefined,
-                domain: l.domain ?? undefined,
-                sourcePlatform: l.sourcePlatform || 'LinkedIn',
-                verificationStatus: (l.verificationStatus as EmailVerificationStatus) || 'VERIFIED',
-                phone: typeof (l as { phone?: unknown }).phone === 'string' ? (l as { phone?: string }).phone : undefined,
-                location: typeof (l as { location?: unknown }).location === 'string' ? (l as { location?: string }).location : undefined,
-                industry: typeof (l as { industry?: unknown }).industry === 'string' ? (l as { industry?: string }).industry : undefined,
-                companySize: typeof (l as { companySize?: unknown }).companySize === 'string' ? (l as { companySize?: string }).companySize : undefined,
-                intentSignal: typeof (l as { intentSignal?: unknown }).intentSignal === 'string' ? (l as { intentSignal?: string }).intentSignal : undefined,
-                confidence: typeof (l as { confidence?: unknown }).confidence === 'number' ? (l as { confidence?: number }).confidence : undefined,
-                pipelineStage: 'discovered',
-              })),
-            });
-            console.log(`[ok] [LeadController] Successfully committed ${enriched.length} leads to database.`);
+            const rows = await persistScannedLeadsToDb(targetUserId, enriched);
+            responseLeads = enriched.map((l, idx) => ({ ...l, ...(rows[idx] ?? {}) }));
+            console.log(`[ok] [LeadController] Successfully persisted ${rows.length} leads to database (deduplicated by profile URL).`);
           }
         } catch (dbErr: any) {
           console.warn(`[warn] [LeadController] Prisma persist notice (saved to disk store):`, dbErr.message);
@@ -550,11 +591,12 @@ export class LeadController {
       // Optionally queue background job if queue is running.
       // Bound the enqueue: with Redis unreachable, BullMQ's offline queue would
       // otherwise buffer the command indefinitely and hang the scan response.
+      const scanJobId = `scan-${payload.userId}-${Date.now()}`;
       try {
         if (leadQueue) {
           await Promise.race([
             leadQueue.add('scan-notify', payload, {
-              jobId: `scan-${payload.userId}-${Date.now()}`,
+              jobId: scanJobId,
               removeOnComplete: true,
             }),
             new Promise((_, reject) =>
@@ -568,11 +610,11 @@ export class LeadController {
 
       ApiResponse.success(res, {
         statusCode: 200,
-        message: `Targeted scan completed successfully. Discovered ${enriched.length} verified B2B leads.`,
+        message: `Targeted scan completed successfully. Discovered ${responseLeads.length} B2B leads.`,
         data: {
-          leads: enriched,
-          count: enriched.length,
-          jobId: `scan-${payload.userId}-${Date.now()}`,
+          leads: responseLeads,
+          count: responseLeads.length,
+          jobId: scanJobId,
         },
       });
     } catch (err) {

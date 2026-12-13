@@ -90,6 +90,7 @@ model Lead {
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, linkedinUrl])
   @@index([userId])
   @@index([company])
   @@index([verificationStatus])

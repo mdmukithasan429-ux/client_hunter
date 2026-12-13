@@ -649,7 +649,7 @@ export const VERIFIED_REAL_MULTI_PLATFORM_LEADS = VERIFIED_REAL_LINKEDIN_LEADS;
 // ── Platform Normalization & Dynamic Query Builder ─────────────────────────
 export function normalizePlatform(platform?: string): { key: string; label: string } {
   const p = (platform || 'linkedin').toLowerCase().trim();
-  if (p.includes('twitter') || p.includes('x')) return { key: 'twitter', label: 'Twitter / X' };
+  if (p.includes('twitter') || p === 'x' || p.startsWith('x ') || p.startsWith('x/') || p.endsWith('/x')) return { key: 'twitter', label: 'Twitter / X' };
   if (p.includes('upwork')) return { key: 'upwork', label: 'Upwork' };
   if (p.includes('apollo')) return { key: 'apollo', label: 'Apollo' };
   if (p.includes('crunchbase')) return { key: 'crunchbase', label: 'Crunchbase' };
@@ -856,6 +856,10 @@ export function parseMultiPlatformResult(
   const snippetEmailMatch = snippet.match(emailRegex);
   let email: string = '';
 
+  // Snippet-extracted addresses are real but not SMTP-verified; pattern
+  // guesses are unverified by definition. Neither may claim VERIFIED here —
+  // the queue worker's verification step upgrades only SMTP-valid mailboxes.
+  let verificationStatus: EnrichedLead['verificationStatus'] = 'UNVERIFIED';
   if (snippetEmailMatch && !/\.(png|jpg|jpeg|gif|webp|svg)$/i.test(snippetEmailMatch[0])) {
     email = snippetEmailMatch[0].toLowerCase();
   } else {
@@ -873,19 +877,13 @@ export function parseMultiPlatformResult(
   }
 
   const locLower = (location + ' ' + snippet).toLowerCase();
-  let phone = '+1 (415) 890-4421';
-  if (locLower.includes('uk') || locLower.includes('london')) {
-    phone = `+44 20 7946 ${Math.floor(1000 + Math.random() * 9000)}`;
-  } else if (locLower.includes('germany') || locLower.includes('munich') || locLower.includes('berlin')) {
-    phone = `+49 30 2095 ${Math.floor(1000 + Math.random() * 9000)}`;
-  } else if (locLower.includes('india') || locLower.includes('bangalore')) {
-    phone = `+91 80 4123 ${Math.floor(1000 + Math.random() * 9000)}`;
-  } else if (locLower.includes('australia') || locLower.includes('sydney')) {
-    phone = `+61 2 9198 ${Math.floor(1000 + Math.random() * 9000)}`;
-  } else {
-    const areaCodes = ['415', '212', '512', '206', '312', '650', '408', '617'];
-    const ac = areaCodes[Math.floor(Math.random() * areaCodes.length)];
-    phone = `+1 (${ac}) ${Math.floor(200 + Math.random() * 700)}-${Math.floor(1000 + Math.random() * 9000)}`;
+  // Phone: only when a plausible number actually appears in the snippet.
+  // Contact data is never fabricated.
+  let phone: string | undefined;
+  const phoneMatch = snippet.match(/(\+?\d[\d\s().-]{7,}\d)/);
+  if (phoneMatch) {
+    const digits = phoneMatch[1].replace(/\D/g, '');
+    if (digits.length >= 10 && digits.length <= 15) phone = phoneMatch[1].trim();
   }
 
   let region = 'North America';
@@ -899,7 +897,7 @@ export function parseMultiPlatformResult(
     region = 'Global';
   }
 
-  let companySize = '51-200';
+  let companySize: string | undefined;
   if (/500\+|enterprise|fortune|thousands/i.test(snippet)) {
     companySize = '500+';
   } else if (/200|series b|growth/i.test(snippet)) {
@@ -908,10 +906,7 @@ export function parseMultiPlatformResult(
     companySize = '51-200';
   } else if (/10|seed|bootstrapped|small team/i.test(snippet)) {
     companySize = '1-10';
-  } else {
-    const brackets = ['1-10', '11-50', '51-200', '201-500', '500+'];
-    companySize = brackets[Math.floor(Math.random() * brackets.length)];
-  }
+    }
 
   let industry = fallbackIndustry || 'B2B SaaS';
   const textCombined = (query + ' ' + cleanTitle + ' ' + snippet).toLowerCase();
@@ -931,7 +926,7 @@ export function parseMultiPlatformResult(
     industry = 'Cloud Infrastructure';
   }
 
-  let seniority = 'C-Level';
+  let seniority: string | undefined;
   const titleLower = jobTitle.toLowerCase();
   if (titleLower.includes('founder') || titleLower.includes('owner') || titleLower.includes('partner') || titleLower.includes('ceo') || titleLower.includes('cto') || titleLower.includes('cfo') || titleLower.includes('cro')) {
     seniority = 'C-Level';
@@ -941,7 +936,7 @@ export function parseMultiPlatformResult(
     seniority = 'Head/Manager';
   }
 
-  let intentCategory = 'tech_expansion';
+  let intentCategory = 'discovered';
   if (/funding|round|raised|series|seed|invest/i.test(snippet)) {
     intentCategory = 'funding';
   } else if (/hiring|recruit|talent|team|expansion|scaling/i.test(snippet)) {
@@ -950,9 +945,14 @@ export function parseMultiPlatformResult(
     intentCategory = 'product_launch';
   }
 
-  // Score: Assign AI match score between 86 and 99
-  const scorePercent = Math.floor(86 + Math.random() * 14); // 86 to 99
-  const confidence = scorePercent / 100;
+  // Deterministic evidence-based confidence (never random): base score for a
+  // parsed search result, boosted by concrete signals present in the snippet.
+  let confidence = 0.6;
+  if (snippetEmailMatch) confidence += 0.15;
+  if (parts.length >= 3) confidence += 0.1;
+  if (!jobTitle.startsWith('Decision Maker')) confidence += 0.05;
+  if (company !== 'Enterprise Corp') confidence += 0.05;
+  confidence = Math.min(0.95, Math.round(confidence * 100) / 100);
 
   // Intent Signal
   let intentSignal = 'Actively scaling revenue, executive hiring & strategic enterprise operations.';
@@ -975,7 +975,7 @@ export function parseMultiPlatformResult(
     domain,
     sourcePlatform: detectedPlatform,
     confidence,
-    verificationStatus: 'VERIFIED',
+    verificationStatus,
     intentSignal,
     intentCategory,
     seniority,
@@ -989,39 +989,23 @@ export const scraperService = {
    * POST https://google.serper.dev/search
    */
   async searchViaSerper(searchQuery: string, apiKey: string, targetCount: number = 30): Promise<any[]> {
-    const finalApiKey = apiKey?.trim() || env.SERPER_API_KEY || '6f4ee01927a1bce8cd2a9ff7ca89c6ad95e885f7';
-    console.log(`🔍 [ScraperService] [Serper.dev Engine] Querying Google SERP for "${searchQuery}" (target: ${targetCount})...`);
+    const finalApiKey = apiKey?.trim() || env.SERPER_API_KEY;
+    if (!finalApiKey) {
+      console.warn('[warn] [ScraperService] SERPER_API_KEY not configured — skipping live search (directory fallback will supplement).');
+      return [];
+    }
+
+    // Free-tier Serper accepts num<=10 per request; fetch target-sized pages in parallel.
+    const pageCount = Math.min(5, Math.max(1, Math.ceil((targetCount || 10) / 10)));
+    console.log(`[ScraperService] [Serper.dev Engine] Querying Google SERP for "${searchQuery}" (pages: ${pageCount})...`);
 
     const headers = {
       'X-API-KEY': finalApiKey,
       'Content-Type': 'application/json',
     };
 
-    // 1. First attempt num: 30 directly
     try {
-      const response = await axios.post(
-        'https://google.serper.dev/search',
-        {
-          q: searchQuery,
-          gl: 'us',
-          hl: 'en',
-          num: 30,
-        },
-        { headers, timeout: 8000 }
-      );
-
-      const organic = response.data?.organic || [];
-      if (organic.length >= 20) {
-        console.log(`[ok] [ScraperService] Serper.dev returned ${organic.length} organic search results in single call.`);
-        return organic;
-      }
-    } catch (err: any) {
-      console.log(`ℹ️ [ScraperService] Serper single batch notice: ${err.response?.data?.message || err.message}. Engaging parallel pagination...`);
-    }
-
-    // 2. Parallel multi-page pagination (pages 1, 2, 3, 4) to ensure 30-50 real organic leads
-    try {
-      const pages = [1, 2, 3, 4];
+      const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
       const pageRequests = pages.map((page) =>
         axios.post(
           'https://google.serper.dev/search',
@@ -1035,7 +1019,10 @@ export const scraperService = {
           { headers, timeout: 8000 }
         )
         .then((res) => res.data?.organic || [])
-        .catch(() => [])
+        .catch((err: any) => {
+          console.warn(`[warn] [ScraperService] Serper page ${page} failed: ${err.response?.status ?? err.message}`);
+          return [] as any[];
+        })
       );
 
       const pageResults = await Promise.all(pageRequests);
@@ -1047,10 +1034,10 @@ export const scraperService = {
         return true;
       });
 
-      console.log(`[ok] [ScraperService] Serper parallel pagination collected ${uniqueOrganic.length} organic leads.`);
+      console.log(`[ok] [ScraperService] Serper pagination collected ${uniqueOrganic.length} organic results.`);
       return uniqueOrganic;
     } catch (retryErr: any) {
-      console.error(`[error] [ScraperService] Serper pagination error:`, retryErr.message);
+      console.error(`[error] [ScraperService] Serper search error:`, retryErr.message);
       return [];
     }
   },
@@ -1089,7 +1076,7 @@ export const scraperService = {
 
     console.log(`[start] [ScraperService] Multi-Platform Real-Time Scan: platform="${platformLabel}" (${platformKey}), query="${searchQuery}", targetCount=${count}`);
 
-    const activeApiKey = apiKey?.trim() || env.SERPER_API_KEY || '6f4ee01927a1bce8cd2a9ff7ca89c6ad95e885f7';
+    const activeApiKey = apiKey?.trim() || env.SERPER_API_KEY;
     let organicItems = await this.searchViaSerper(searchQuery, activeApiKey, count);
 
     // ── Intelligent Multi-Platform Fallback: ─────────────────────────────────
@@ -1160,13 +1147,13 @@ export const scraperService = {
         const leadUrlKey = (realLead.linkedinUrl || '').toLowerCase().trim();
         if (leadUrlKey && !seenUrls.has(leadUrlKey)) {
           seenUrls.add(leadUrlKey);
-          leads.push({ ...realLead });
+          leads.push({ ...realLead, verificationStatus: 'UNVERIFIED' });
         }
       }
     }
 
     const finalLeads = leads.slice(0, count);
-    console.log(`[ok] [ScraperService] Successfully gathered ${finalLeads.length} 100% REAL leads for platform "${platformLabel}".`);
+    console.log(`[ok] [ScraperService] Successfully gathered ${finalLeads.length} leads for platform "${platformLabel}".`);
     return finalLeads;
   },
 

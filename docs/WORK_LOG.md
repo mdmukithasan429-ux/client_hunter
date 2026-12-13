@@ -169,12 +169,24 @@ Made Admin and CRM first-class, database-backed surfaces instead of browser-loca
 - **Integrations honesty:** fake Salesforce/HubSpot/Sheets/Apollo/PDL connect toggles removed — the hub now lists only what works (Generic CRM JSON export, server-side Serper) and states the rest are hidden until implemented end-to-end.
 - **Verification:** backend unit tests 20/20 (10 new CRM-schema tests), API probe 30/30, live E2E Phase A 22/22 (admin user lifecycle, disable/login, lead lifecycle, subscription 409 guards) and Phase B 14/14 under an `ADMIN_EMAILS`-locked restart (non-admin 403s, cross-user lead 404s, scoped empty list) — backend then restored to normal env. Web lint/typecheck/production build clean; mobile typecheck clean. Browser click-through was not possible this pass (paired browser offline); UI is verified via build, bundle and the HTTP E2E.
 
+## Phase 21 — Main scan engine fixes (2026-12-13)
+
+Audited and repaired the discovery engine (`scraper.service`, scan endpoint, BullMQ worker, email verifier) end-to-end:
+
+- **Security:** removed a hardcoded Serper API-key fallback from source (two call sites in `scraper.service.ts`); the key now comes from `SERPER_API_KEY` env only, and a missing key degrades to the directory supplement with a clear log instead of silently using an embedded credential.
+- **Parser honesty (`parseMultiPlatformResult`):** fabricated phone numbers (randomly generated per region) removed — phones are now extracted only when a plausible number appears in the snippet; random `companySize` brackets and default `seniority` removed (undefined without evidence); random 86–99 confidence replaced with a deterministic evidence score (0.60 base + snippet-email/full-parse/role/company signals, capped 0.95); `intentCategory` defaults to `discovered` instead of `tech_expansion`.
+- **Verification integrity:** search-parsed leads were labeled `VERIFIED` even when the email was a pattern guess — now `UNVERIFIED` (snippet-found or guessed). Directory supplements are also injected as `UNVERIFIED`. Catch-all domains now report `CATCH_ALL` instead of `VERIFIED` in `emailVerifier` (result type + single-mailbox semantics). The BullMQ worker's verification step was pooled (5 concurrent) and extended: existing unverified addresses get a single-mailbox SMTP check (upgrade/downgrade honestly), permutation discovery only runs when no email exists.
+- **Serper efficiency:** dropped the doomed `num=30` first attempt (free tier rejects it, wasting a request per scan); pagination is now target-sized (`num=10` × 1–5 pages in parallel) with per-page failure isolation.
+- **Dedupe & persistence:** worker rescans ignored `excludeUrls` and both persist paths used bare `createMany`, accumulating duplicate rows. Added `@@unique([userId, linkedinUrl])` (existing rows deduped first — 0 duplicates found), a shared `persistScannedLeadsToDb` upsert helper used by sync scan **and** worker (full CRM field mapping in both — the worker previously dropped phone/industry/confidence/etc.), single consistent `scanJobId` for enqueue + response, and synchronous scan responses now merge DB rows so fresh leads carry real ids (CRM stage/save/edit/delete work immediately; frontend `isDbLead` also hardened against id-less leads).
+- **Platform routing:** `normalizePlatform` no longer treats any string containing the letter "x" as Twitter (e.g. "Phoenix" → LinkedIn default; bare `x`/`x.com` still map to Twitter).
+- **Verified live:** engine E2E 12/12 — all six platforms (LinkedIn/Twitter/Upwork/Apollo/Custom/All) returned 5 leads each in 5.7–10.7s with DB ids and non-VERIFIED honest statuses, CRM PATCH on a fresh scan lead succeeded, rescan kept the DB pair-unique (0 duplicate URLs), SSE emitted progress, and the worker completed 6 queued jobs. Backend unit tests 31/31 (11 new engine parser/platform tests). One mid-verification `verify-full-stack` failure (11 web checks at status 0) was traced to the web process dying when its launching shell exited — not a code regression; restarted standalone, suite back to 26/26.
+
 ## Verification baseline (current)
 
 | Check | Result |
 | ----- | ------ |
 | Web lint + typecheck (Next ESLint) | ✅ clean |
-| Backend `tsc` + unit tests (`node:test`) | ✅ 20/20 |
+| Backend `tsc` + unit tests (`node:test`) | ✅ 31/31 |
 | Mobile `tsc` | ✅ clean |
 | Production build (Next.js, 13 app routes + custom 404) | ✅ |
 | `scripts/verify-full-stack.mjs` | ✅ 26/26 |
@@ -183,6 +195,7 @@ Made Admin and CRM first-class, database-backed surfaces instead of browser-loca
 | `scripts/create-premium-tester.mjs` | ✅ PRO/ACTIVE |
 | Live scan via new SERPER key + Upstash Redis/BullMQ (Phase 19) | ✅ 5 leads, ~6.3s, job 100% |
 | Admin + CRM live E2E (Phase 20, incl. ADMIN_EMAILS-locked ownership phase) | ✅ 22/22 + 14/14 |
+| Main engine E2E (Phase 21: 6 platforms, dedupe, worker, SSE) | ✅ 12/12 |
 
 ## Known remaining items
 

@@ -4,7 +4,7 @@ import { redisConnection, redisEnabled } from '../config/redis';
 import { scraperService, NubelaRateLimitError } from '../services/scraper.service';
 import { emailVerifierService } from '../services/emailVerifier.service';
 import { prisma, isDbConnected, setDbConnected } from '../config/db';
-import { inMemoryLeadStore } from '../controllers/lead.controller';
+import { inMemoryLeadStore, persistScannedLeadsToDb } from '../controllers/lead.controller';
 import { saveLeadsToDisk } from '../utils/localStore';
 
 import { LeadScanPayload, EnrichedLead } from '../types/lead.types';
@@ -65,6 +65,7 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
           keywords,
           maxResults: maxResults || 50,
           apiKey: job.data.apiKey,
+          excludeUrls: job.data.excludeUrls,
         });
       } catch (err: any) {
         if (err instanceof NubelaRateLimitError) {
@@ -87,36 +88,58 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
         return [];
       }
 
-      // ── Step 2: Email Discovery & Verification ─────────────────────────────
+      // ── Step 2: Email Discovery & Verification (pooled, bounded) ─────────
       await job.updateProgress(60);
 
-      for (let i = 0; i < enrichedLeads.length; i++) {
-        const lead = enrichedLeads[i];
+      const verifyLead = async (lead: EnrichedLead): Promise<void> => {
+        if (lead.email && lead.verificationStatus === 'VERIFIED') return;
+
         const domain = lead.domain || lead.company.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() + '.com';
-        
         const nameParts = lead.name.split(' ');
         const firstName = nameParts[0] || '';
         const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
 
-        if (!lead.email && firstName && lastName && domain) {
-          try {
-            const verification = await emailVerifierService.discoverAndVerifyEmail(firstName, lastName, domain);
-            lead.email = verification.email;
-            lead.verificationStatus = verification.status;
-          } catch (verifyErr: any) {
-            // Pattern-guessed addresses are NOT verified — never label them VERIFIED.
-            console.warn(`[warn] [Job ${job.id}] Email discovery failed for ${lead.name}; using unverified pattern guess:`, verifyErr?.message);
-            lead.email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}@${domain}`;
+        if (!lead.email) {
+          if (firstName && lastName && domain) {
+            try {
+              const verification = await emailVerifierService.discoverAndVerifyEmail(firstName, lastName, domain);
+              lead.email = verification.email;
+              lead.verificationStatus = verification.status;
+            } catch (verifyErr: any) {
+              // Pattern-guessed addresses are NOT verified — never label them VERIFIED.
+              console.warn(`[warn] [Job ${job.id}] Email discovery failed for ${lead.name}; using unverified pattern guess:`, verifyErr?.message);
+              lead.email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}@${domain}`;
+              lead.verificationStatus = 'UNVERIFIED';
+            }
+          } else if (firstName && domain) {
+            lead.email = `${firstName.toLowerCase()}@${domain}`;
             lead.verificationStatus = 'UNVERIFIED';
           }
-        } else if (!lead.email && firstName && domain) {
-          lead.email = `${firstName.toLowerCase()}@${domain}`;
-          lead.verificationStatus = 'UNVERIFIED';
+          return;
         }
 
-        const prog = 60 + Math.floor(((i + 1) / enrichedLeads.length) * 30);
-        await job.updateProgress(prog);
-      }
+        // Existing snippet/guessed address: single-mailbox SMTP check.
+        try {
+          const result = await emailVerifierService.validateSingleEmail(lead.email, 3000);
+          lead.verificationStatus = result.valid ? 'VERIFIED' : result.isCatchAll ? 'CATCH_ALL' : 'UNVERIFIED';
+        } catch {
+          lead.verificationStatus = 'UNVERIFIED';
+        }
+      };
+
+      const VERIFY_CONCURRENCY = 5;
+      let cursor = 0;
+      let completed = 0;
+      await Promise.all(
+        Array.from({ length: Math.min(VERIFY_CONCURRENCY, enrichedLeads.length) }, async () => {
+          while (cursor < enrichedLeads.length) {
+            const idx = cursor++;
+            await verifyLead(enrichedLeads[idx]);
+            completed++;
+            await job.updateProgress(60 + Math.floor((completed / enrichedLeads.length) * 30));
+          }
+        })
+      );
 
       // ── Step 3: Persistence with Instant Circuit Breaker ────────────────────
       await job.updateProgress(90);
@@ -178,26 +201,12 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
         console.warn(`[warn] [Job ${job.id}] User upsert notice:`, userErr.message);
       }
 
-      const leadsToInsert = enrichedLeads.map((lead) => ({
-        userId: targetUserId,
-        name: lead.name,
-        jobTitle: lead.jobTitle ?? undefined,
-        company: lead.company,
-        email: lead.email ?? undefined,
-        linkedinUrl: lead.linkedinUrl ?? undefined,
-        domain: lead.domain ?? undefined,
-        sourcePlatform: lead.sourcePlatform,
-        verificationStatus: lead.verificationStatus ?? 'VERIFIED',
-      }));
-
       let insertedCount = 0;
       try {
-        const result = await prisma.lead.createMany({
-          data: leadsToInsert,
-        });
-        insertedCount = result.count;
+        const rows = await persistScannedLeadsToDb(targetUserId, enrichedLeads);
+        insertedCount = rows.length;
       } catch (dbErr: any) {
-        console.warn(`[warn] [Job ${job.id}] Database createMany notice:`, dbErr.message);
+        console.warn(`[warn] [Job ${job.id}] Database persist notice:`, dbErr.message);
         if (dbErr.message?.includes('P1001') || dbErr.message?.includes('reach database')) {
           setDbConnected(false); // Trip circuit breaker immediately
         }
@@ -216,7 +225,7 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
 
       console.log(
         `[ok] [Job ${job.id}] Done — ${enrichedLeads.length} fetched, ` +
-        `${insertedCount} new leads inserted into DB (${enrichedLeads.length - insertedCount} skipped as duplicates).`
+        `${insertedCount} leads persisted to DB (deduplicated by profile URL).`
       );
 
       return enrichedLeads;
