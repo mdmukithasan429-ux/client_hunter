@@ -461,6 +461,13 @@ export function DashboardClient({
   // Deep-linked ?tab=admin for non-admins falls back to Discovery at render time.
   const visibleTab: DashboardTab = activeTab === "admin" && user && !user.isAdmin ? "discovery" : activeTab;
 
+  // Keep the active tab visible in the horizontally scrollable tab bar (mobile).
+  useEffect(() => {
+    document
+      .querySelector(`[aria-controls="view-${visibleTab}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [visibleTab]);
+
   const savedCount = savedIds.size;
   const drawerLead = drawerLeadId ? leads.find((lead) => lead.id === drawerLeadId) ?? null : null;
   const pitchLead = pitchLeadId ? leads.find((lead) => lead.id === pitchLeadId) ?? null : null;
@@ -878,7 +885,7 @@ export function DashboardClient({
             <BrandMark />
           </Link>
 
-          <div className="hidden items-center gap-2 rounded-full border px-4 py-2 text-[13px] xl:flex" style={{ borderColor: "var(--app-border)", background: "var(--app-card)" }} aria-label="Live workspace statistics">
+          <div className="hidden items-center gap-2 rounded-full border px-4 py-2 text-[13px] 2xl:flex" style={{ borderColor: "var(--app-border)", background: "var(--app-card)" }} aria-label="Live workspace statistics">
             <span className="relative flex h-2.5 w-2.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
@@ -898,7 +905,7 @@ export function DashboardClient({
                   aria-selected={visibleTab === tab.id}
                   aria-controls={`view-${tab.id}`}
                   onClick={() => handleTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-bold transition sm:px-4 sm:py-2.5 sm:text-sm ${
                     visibleTab === tab.id
                       ? "bg-gradient-to-br from-accent to-violet-600 text-white shadow-glow"
                       : "text-ink-secondary hover:text-ink-primary"
@@ -915,30 +922,30 @@ export function DashboardClient({
             </div>
           </nav>
 
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
             <ThemeToggle />
             {user ? (
               <span className="chip !border-emerald-400/30 !bg-emerald-400/10">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                <span className="max-w-[170px] truncate text-emerald-500">{user.email}</span>
+                <span className="max-w-[120px] truncate text-emerald-500 sm:max-w-[170px]">{user.email}</span>
                 <button type="button" onClick={logout} className="ml-1 font-bold underline-offset-2 hover:underline">
                   Logout
                 </button>
               </span>
             ) : (
               <>
-                <Link href="/signin" className="btn-secondary !px-4 !py-2.5 text-[13px]">
+                <Link href="/signin" className="btn-secondary !px-3 !py-2 text-[12px] sm:!px-4 sm:!py-2.5 sm:text-[13px]">
                   Sign In
                 </Link>
-                <Link href="/signup" className="btn-secondary !px-4 !py-2.5 text-[13px]">
+                <Link href="/signup" className="btn-secondary !px-3 !py-2 text-[12px] sm:!px-4 sm:!py-2.5 sm:text-[13px]">
                   Sign Up
                 </Link>
               </>
             )}
-            <button type="button" onClick={() => setShowIntegrations(true)} className="btn-secondary inline-flex !px-4 !py-2.5 text-[13px]">
+            <button type="button" onClick={() => setShowIntegrations(true)} className="btn-secondary inline-flex !px-3 !py-2 text-[12px] sm:!px-4 sm:!py-2.5 sm:text-[13px]">
               Integrations
             </button>
-            <button type="button" onClick={() => setShowAddLead(true)} className="btn-secondary inline-flex !px-4 !py-2.5 text-[13px]">
+            <button type="button" onClick={() => setShowAddLead(true)} className="btn-secondary inline-flex !px-3 !py-2 text-[12px] sm:!px-4 sm:!py-2.5 sm:text-[13px]">
               + Add Prospect
             </button>
             <button
@@ -947,7 +954,7 @@ export function DashboardClient({
                 handleTab("discovery");
                 document.getElementById("scan-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
               }}
-              className="btn-primary !px-4 !py-2.5 text-[13px]"
+              className="btn-primary !px-3 !py-2 text-[12px] sm:!px-4 sm:!py-2.5 sm:text-[13px]"
             >
               Scan New Leads
             </button>
@@ -970,7 +977,7 @@ export function DashboardClient({
                   </div>
                   <span className="chip">{source === "api" ? "Live API data" : "Sample workspace data"}</span>
                 </div>
-                <div className="mt-5 grid gap-3 lg:grid-cols-[260px_1fr_auto]">
+                <div className="mt-5 grid gap-3 md:grid-cols-[220px_1fr_auto]">
                   <div>
                     <label htmlFor="scan-platform" className="field-label">Platform</label>
                     <select id="scan-platform" value={scanPlatform} onChange={(event) => setScanPlatform(event.target.value)} className="field-input">
@@ -992,7 +999,7 @@ export function DashboardClient({
                     />
                   </div>
                   <div className="flex items-end">
-                    <button type="submit" disabled={scanning} className="btn-primary w-full whitespace-nowrap lg:w-auto">
+                    <button type="submit" disabled={scanning} className="btn-primary w-full whitespace-nowrap md:w-auto">
                       {scanning ? "Scanning…" : "Run Targeted Scan"}
                     </button>
                   </div>
@@ -1070,7 +1077,7 @@ export function DashboardClient({
                       Reset All
                     </button>
                   </div>
-                  <div className="mt-5 space-y-6">
+                  <div className="mt-5 grid gap-6 sm:grid-cols-2 xl:block xl:space-y-6">
                     {filterGroup(
                       "Source Platform",
                       PLATFORMS.map((platform) => ({
@@ -1108,7 +1115,7 @@ export function DashboardClient({
                 <div className="min-w-0">
                   <div className="glass-panel flex flex-wrap items-center gap-3 p-4">
                     <p className="text-[15px] font-semibold text-ink-primary" aria-live="polite">
-                      Showing <strong className="text-accent">{filtered.length}</strong> verified B2B leads
+                      Showing <strong className="text-accent">{filtered.length}</strong> B2B leads
                       {loading ? " (loading…)" : ""}
                     </p>
                     <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -1376,7 +1383,7 @@ export function DashboardClient({
           {visibleTab === "pipeline" && (
             <section id="view-pipeline" role="tabpanel" aria-labelledby="pipeline-heading">
               <div className="glass-panel p-6">
-                <SectionTitle hint="Drag cards between columns, or open a dossier to change stage. Saved leads are stored in this browser.">
+                <SectionTitle hint="Drag cards between columns, or open a dossier to change stage — changes save to your CRM.">
                   <span id="pipeline-heading">Outreach Pipeline & Stage Tracker</span>
                 </SectionTitle>
                 <div className="flex flex-wrap gap-2" aria-label="Pipeline summary">

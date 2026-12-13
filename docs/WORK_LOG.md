@@ -237,6 +237,17 @@ Renamed the product display brand across the full codebase, following the suppli
 - **Nova branding:** the `NovaCopilot` feature icon is redrawn as the actual ClientHunter brand mark at icon scale (navy squircle, orange ring, ECG pulse into the target node) — every usage (landing/features cards, chat panel header) updates automatically. The floating chat button drops the violet gradient + generic message glyph for a brand-styled card button (app-card background, orange border, brand icon); user chat bubbles use the official indigo→violet→orange brand gradient.
 - **Verified live (10/10):** `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/opengraph-image`, `/twitter-image` all serve correctly; home HTML carries expanded keywords + `og:image`; landing/pricing JSON-LD parses with the expected types; production build lists all new routes. Standard suites re-run green (probe 32/32, verify-full-stack 26/26).
 
+## Phase 28 — True-device responsive audit + dashboard layout polish (2026-12-13)
+
+Visual QA at real device widths using CDP device emulation (375×844 phone, 768×1024 tablet, 1440×900 desktop) across landing, sign-in, pricing, and dashboard (discovery/pipeline/analytics/subscription tabs). Note: plain `--window-size` headless screenshots below 500px are misleading (Chrome clamps layout width and crops); CDP `Emulation.setDeviceMetricsOverride` gives true layouts — at true 375px the landing/sign-in/pricing pages were already correct, which the cropped captures had disguised.
+
+- **Dashboard header (phone):** compact button sizing (`px-3 py-2 text-[12px]` → sm up), actions container `min-w-0` overflow guard, user-email chip narrower on mobile, tabs smaller on mobile (`px-3 py-2 text-[13px]` → sm up). The wrapped 3-row mobile header now fits cleanly with every action reachable.
+- **Active-tab visibility:** the scrollable tab bar now auto-scrolls the active tab into view (`scrollIntoView` inline-center on tab change) — deep-linking to `?tab=subscription` on mobile previously left the active pill clipped at the edge; verified fixed in re-shot.
+- **Desktop header:** live-stats pill now `2xl:` only, so 1280–1535px viewports (incl. 1440 MacBook-class) get a single-row header instead of wrapping actions to a second row.
+- **Tablet (768px):** scan form goes side-by-side from `md:` (220px platform / fluid keywords / auto button) instead of stacking; filter groups render in a 2-column grid (`sm:grid-cols-2`, restoring the single-column sidebar stack at `xl:`).
+- **Copy honesty:** results count no longer claims all leads are "verified" (`Showing N B2B leads`); pipeline subtitle updated from browser-storage wording to CRM persistence (Phase 20).
+- **Verified by re-screenshot:** phone dashboard header/tabs/scan panel, tablet scan form + 2-column filters, analytics stat stacking, subscription active-tab visibility. Suites re-run green: web lint/typecheck/build, backend unit 31/31, probe 32/32, test-auth 15/15, verify-full-stack 26/26.
+
 ## Verification baseline (current)
 
 | Check | Result |
