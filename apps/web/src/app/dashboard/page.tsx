@@ -58,7 +58,7 @@ async function loadInitialLeads(): Promise<InitialLeads> {
     }
   }
 
-  if (process.env.DATABASE_URL) {
+  if (process.env.NEON_POSTGRES_PRISMA_URL || process.env.NEON_DATABASE_URL || process.env.DATABASE_URL) {
     try {
       const connected = await ensureDbConnected();
       if (connected) {

@@ -15,7 +15,13 @@ export function setDbConnected(value: boolean): void {
 }
 
 export function resolveDatabaseUrl(): string {
-  return process.env.DATABASE_URL || env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db';
+  return (
+    process.env.NEON_POSTGRES_PRISMA_URL ||
+    process.env.NEON_DATABASE_URL ||
+    process.env.DATABASE_URL ||
+    env.DATABASE_URL ||
+    'postgresql://postgres:postgres@localhost:5432/leadpulse_db'
+  );
 }
 
 const activeDbUrl = resolveDatabaseUrl();

@@ -4,9 +4,21 @@ import path from 'path';
 // Load environment variables from .env file
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+const resolvedDatabaseUrl =
+  process.env.NEON_POSTGRES_PRISMA_URL ||
+  process.env.NEON_DATABASE_URL ||
+  process.env.DATABASE_URL ||
+  'postgresql://postgres:postgres@localhost:5432/leadpulse_db';
+
+const resolvedDirectUrl =
+  process.env.NEON_DATABASE_URL_UNPOOLED ||
+  process.env.NEON_POSTGRES_URL_NON_POOLING ||
+  process.env.DIRECT_URL ||
+  resolvedDatabaseUrl;
+
 const requiredEnv = ['DATABASE_URL'];
 for (const req of requiredEnv) {
-  if (!process.env[req]) {
+  if (!process.env.NEON_POSTGRES_PRISMA_URL && !process.env.NEON_DATABASE_URL && !process.env[req]) {
     console.warn(`[warn] Warning: Missing environment variable: ${req}. Using default fallback.`);
   }
 }
@@ -46,8 +58,8 @@ export const env = {
   API_PREFIX: process.env.API_PREFIX || '/api/v1',
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:3000',
   CORS_ORIGINS: Array.from(new Set([...defaultAllowedOrigins, ...configuredOrigins])),
-  DATABASE_URL: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db',
-  DIRECT_URL: process.env.DIRECT_URL || process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db',
+  DATABASE_URL: resolvedDatabaseUrl,
+  DIRECT_URL: resolvedDirectUrl,
   JWT_SECRET: rawJwtSecret || 'dev-only-secret-change-me',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   ADMIN_EMAILS: (process.env.ADMIN_EMAILS || '')
