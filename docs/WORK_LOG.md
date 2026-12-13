@@ -147,6 +147,16 @@ Closed the remaining functional gaps so every advertised surface is wired end-to
 - **CRM sync actions:** "Sync to CRM" buttons (bulk-selected and per-lead in the drawer) download a generic-CRM JSON payload (`provider`, `exportedAt`, `leads[]`) — an honest export-based sync until a specific CRM API integration is configured.
 - **QA coverage:** `scripts/probe-api.mjs` extended 17 → 21 checks (providers, Apple 503, forgot/reset validation). Live end-to-end reset test with a throwaway account passed 15/15 (register → forgot → token from dev log → bad-token 400 → reset → reuse rejected → old password 401 → new password login → SSE progress events → chat graceful error).
 
+## Phase 19 — Environment rotation: Upstash Redis + provider keys (2026-12-13)
+
+Applied a new operator-provided env block to the gitignored `apps/backend/.env` (JWT and other existing secrets preserved; pre-change backup kept outside the repo):
+
+- **Active & verified:** `REDIS_URL` now points at Upstash (TLS `rediss://`) — PING returns `PONG`, backend logs `Redis connected successfully` + `BullMQ Queue "lead-processing-queue" initialised`, and a live scan job ran through the worker to 100%. `SERPER_API_KEY` verified live (search API 200) and end-to-end: authenticated `POST /leads/scan` returned 5 leads in ~6.3s using the new key. `PROXYCURL_API_KEY` stored (also aligned to its `NUBELA_API_KEY` alias, which config treats interchangeably); `APOLLO_API_KEY` stored and registered in `src/config/env.ts` (not yet consumed by any service — Apollo currently appears only as a source-platform label).
+- **Database URLs pasted but NOT activated — tested unreachable:** both pasted Supabase URLs for a new `ap-southeast-2` project failed verification before any config change: the direct `db.<ref>.supabase.co:5432` host does not resolve in DNS, and the pooler (`aws-0-ap-southeast-2`) returns `ENOTFOUND tenant/user postgres.<ref> not found` — the same tenant error on `:5432`/`:6543` with either password and on every other regional pooler probed. The two pasted URLs also carry *different* passwords, so at least one is wrong. Likely causes: mistyped project ref, wrong region, or paused/deleted project. The previously working pooled+direct pair therefore remains active in `.env`; the pasted pair is preserved as inactive comments in `.env` for a one-step swap once corrected strings are supplied (then: `prisma db push` to the new project + re-provision premium tester + re-run suites).
+- `SUPABASE_URL`/publishable/secret keys in `.env` still belong to the previous project; supply the new project's keys if the database switch proceeds.
+- Committed examples (`apps/backend/.env.example`, root `.env.example`) contain placeholders only; Redis comment now documents the `rediss://` TLS form.
+- ⚠️ DB passwords, Redis password, and Serper/Proxycurl/Apollo keys were pasted in chat — **rotate all of them** in their dashboards and update `.env`.
+
 ## Verification baseline (current)
 
 | Check | Result |
@@ -159,12 +169,14 @@ Closed the remaining functional gaps so every advertised surface is wired end-to
 | `scripts/probe-api.mjs` | ✅ 21/21 |
 | `scripts/test-auth.mjs` | ✅ 15/15 |
 | `scripts/create-premium-tester.mjs` | ✅ PRO/ACTIVE |
+| Live scan via new SERPER key + Upstash Redis/BullMQ (Phase 19) | ✅ 5 leads, ~6.3s, job 100% |
 
 ## Known remaining items
 
 - **Google OAuth activation:** set `GOOGLE_CLIENT_ID/SECRET` (+ redirect URI) in `apps/backend/.env` — code is complete and guarded.
 - **Apple sign-in:** UI button + `GET /auth/apple` endpoint exist (structured 503, `apple: false` in providers); activation needs an Apple Developer account and OAuth configuration.
 - **Reset emails:** password-reset links are logged by the API in dev; wire an email provider in production to deliver them (flow + token storage are complete).
+- **New Supabase project switch (blocked on corrected URLs):** pasted `ap-southeast-2` connection strings tested unreachable (tenant not found / direct host unresolvable, mismatched passwords). Re-copy both URLs from the dashboard Connection panel (confirm project ref + region, project not paused, same password on both), then swap into `.env`, `prisma db push`, and re-provision the premium tester. See Phase 19.
 - **`ADMIN_EMAILS`:** set in production so only admins can approve subscriptions (dev fallback allows any authenticated user).
 - **Provider keys:** live enrichment quality depends on `SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY` in `apps/backend/.env`.
 - **Git history note:** phases before `fd3e6f8` (2026-12-11 → 2026-12-12) were developed locally and landed in that single migration commit; this log reconstructs them from the session record.
