@@ -50,7 +50,20 @@ const subId = subReq.json?.data?.id;
 const dupTrx = await call('/subscriptions/request', { method:'POST', headers:{Authorization:`Bearer ${loginToken}`}, body: JSON.stringify({transactionId:trx,paymentMethod:'bkash',plan:'PRO'}) });
 check('duplicate trx 409', dupTrx.status===409, `got ${dupTrx.status}`);
 
-const approve = await call(`/subscriptions/admin/${subId}`, { method:'PATCH', headers:{Authorization:`Bearer ${loginToken}`}, body: JSON.stringify({action:'approve'}) });
+// Admin approval must come from an admin account: with ADMIN_EMAILS locked only
+// the premium tester qualifies; in dev-fallback mode the own token also works.
+const premiumLogin = async () => {
+  const first = await call('/auth/login', { method:'POST', body: JSON.stringify({email:'premium.tester@leadpulse.ai', password:'Premium123!'}) });
+  if (first.status===200) return first.json?.data?.token;
+  await call('/auth/register', { method:'POST', body: JSON.stringify({name:'Premium Tester', email:'premium.tester@leadpulse.ai', password:'Premium123!'}) });
+  const second = await call('/auth/login', { method:'POST', body: JSON.stringify({email:'premium.tester@leadpulse.ai', password:'Premium123!'}) });
+  return second.status===200 ? second.json?.data?.token : null;
+};
+const adminTok = await premiumLogin();
+let approve = adminTok ? await call(`/subscriptions/admin/${subId}`, { method:'PATCH', headers:{Authorization:`Bearer ${adminTok}`}, body: JSON.stringify({action:'approve'}) }) : null;
+if (!approve || approve.status===403) {
+  approve = await call(`/subscriptions/admin/${subId}`, { method:'PATCH', headers:{Authorization:`Bearer ${loginToken}`}, body: JSON.stringify({action:'approve'}) });
+}
 check('admin approve 200', approve.status===200, `got ${approve.status} ${approve.text.slice(0,160)}`);
 check('approved ACTIVE', approve.json?.data?.subscription?.status==='ACTIVE');
 

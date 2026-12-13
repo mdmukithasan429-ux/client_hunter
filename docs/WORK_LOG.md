@@ -190,6 +190,16 @@ Audited all four READMEs against the current codebase and corrected drift from P
 - `apps/mobile/README.md`: documents server ownership-scoping for signed-in lead lists (demo mode stays sample-based).
 - Validated: all 7 Mermaid diagrams intact, code fences balanced in every README, no secret-shaped strings in committed docs, all referenced paths exist.
 
+## Phase 23 — Responsive polish + authentication setup hardening (2026-12-13)
+
+Deep-check pass over every web page/component, mobile screens, and auth configuration:
+
+- **Responsive fixes (web):** dashboard header **Add Prospect** and **Integrations** buttons were `hidden` below sm/md — unreachable on phones; now always visible (header wraps). Toast stack moved from `bottom-5` to `bottom-24` so it no longer covers the Nova FAB. AI Pitch dialog gained `overflow-y-auto` (content clipped on short screens). Landing stat values scale `text-3xl → sm:text-4xl`. Audited and confirmed sound: site header mobile menu (all links + auth actions), pipeline board (1 col → md 2 → xl 4, drawer stage-select for touch since HTML5 drag is mouse-only), lead table (`overflow-x-auto` over `min-w` table), admin tables (scroll wrappers), auth shell (single-column on mobile), Nova panel (`min(92vw,384px)`), containers (`px-5 sm:px-8`, dash `px-4 sm:px-6 lg:px-8`).
+- **Mobile app:** landing feature-card `minWidth` 160 → 140 so the 48%-width cards wrap cleanly on 320px-class screens instead of forcing overflow.
+- **Authentication setup (proper local hardening):** `ADMIN_EMAILS=premium.tester@leadpulse.ai` is now set in the gitignored backend `.env` (was relying on the dev fallback where any authenticated user is admin). `scripts/create-premium-tester.mjs` now also persists the DB `isAdmin` flag for the tester (idempotent), so the tester is admin via both mechanisms. `scripts/test-auth.mjs` and `scripts/probe-api.mjs` perform admin actions with the premium-tester token (with dev-fallback tolerance), so suites pass under the locked allowlist.
+- **Session-hint hardening:** web `saveSessionHint` no longer persists the JWT in `localStorage` (XSS exposure) — it stores only `{email}`; the token lives in the HTTP-only cookie / in-memory response only. (The hint was only ever existence-checked.)
+- **Final QA:** locked-admin E2E 7/7 (premium admin 200; throwaway non-admin `isAdmin=false`, stats/users/legacy `/users` → 403, cleanup cascade); live scan sanity with DB-id leads; reset bad-token guard intact; backend unit 31/31, probe 30/30, test-auth 15/15, verify-full-stack 26/26, web lint/typecheck/production build clean, mobile typecheck clean. Browser visual pass still unavailable (paired browser offline) — responsive verification is via code audit + build + HTTP E2E. This commit was rebased onto origin's same-origin Vercel API + perf commits (clean auto-merge; remote batched `createMany` persist, concurrent email verification, and non-prod-only dev fallback all preserve Phase 20/21 invariants, and the email-only session hint keeps cookie auth primary with their Bearer plumbing as an unused fallback) and the full suite was re-run green on the merged code, including a live scan and same-origin `GET :3000/api/v1/health` → 200.
+
 ## Verification baseline (current)
 
 | Check | Result |

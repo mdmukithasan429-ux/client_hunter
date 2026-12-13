@@ -170,9 +170,12 @@ export function hasSessionHint(): boolean {
 }
 
 export function saveSessionHint(session: AuthResponse): void {
+  // Hint only — the JWT itself lives solely in the HTTP-only cookie + API
+  // responses in memory. Never persist tokens in localStorage (XSS exposure);
+  // the hint's only job is "was someone signed in on this device?".
   window.localStorage.setItem(
     AUTH_HINT_KEY,
-    JSON.stringify({ token: session.token, email: session.user.email }),
+    JSON.stringify({ email: session.user.email }),
   );
 }
 

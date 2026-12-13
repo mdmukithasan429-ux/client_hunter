@@ -68,18 +68,29 @@ check('subscription status unauth -> 401', r.status === 401, `got ${r.status}`);
 r = await call('/subscriptions/request', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ transactionId: 'x', paymentMethod: 'paypal', plan: 'PRO' }) });
 check('subscription bad method -> 400', r.status === 400, `got ${r.status} ${r.text.slice(0, 120)}`);
 
-r = await call('/subscriptions/admin/nonexistent', { method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'approve' }) });
+// Admin actions authenticate as the premium tester (the ADMIN_EMAILS admin);
+// falls back to the probe token in dev-fallback environments (allowlist unset).
+async function premiumToken() {
+  let p = await call('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'premium.tester@leadpulse.ai', password: 'Premium123!' }) });
+  if (p.status === 200) return p.json?.data?.token;
+  await call('/auth/register', { method: 'POST', body: JSON.stringify({ name: 'Premium Tester', email: 'premium.tester@leadpulse.ai', password: 'Premium123!' }) });
+  p = await call('/auth/login', { method: 'POST', body: JSON.stringify({ email: 'premium.tester@leadpulse.ai', password: 'Premium123!' }) });
+  return p.status === 200 ? p.json?.data?.token : token;
+}
+const adminToken = await premiumToken();
+
+r = await call('/subscriptions/admin/nonexistent', { method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ action: 'approve' }) });
 check('admin approve missing -> 404', r.status === 404, `got ${r.status} ${r.text.slice(0, 120)}`);
 
-// Admin dashboard APIs (probe user is admin via dev fallback when ADMIN_EMAILS unset)
+// Admin dashboard APIs (admin token required when ADMIN_EMAILS is locked)
 r = await call('/admin/stats');
 check('GET /admin/stats unauth -> 401', r.status === 401, `got ${r.status}`);
 
-r = await call('/admin/stats', { headers: { Authorization: `Bearer ${token}` } });
-check('GET /admin/stats auth -> 200 with counters', r.status === 200 && typeof r.json?.data?.users?.total === 'number' && typeof r.json?.data?.leads?.total === 'number', `got ${r.status} ${r.text.slice(0, 120)}`);
+r = await call('/admin/stats', { headers: { Authorization: `Bearer ${adminToken}` } });
+check('GET /admin/stats admin -> 200 with counters', r.status === 200 && typeof r.json?.data?.users?.total === 'number' && typeof r.json?.data?.leads?.total === 'number', `got ${r.status} ${r.text.slice(0, 120)}`);
 
-r = await call('/admin/users?limit=2', { headers: { Authorization: `Bearer ${token}` } });
-check('GET /admin/users auth -> 200 paginated', r.status === 200 && Array.isArray(r.json?.data) && typeof r.json?.meta?.total === 'number', `got ${r.status} ${r.text.slice(0, 120)}`);
+r = await call('/admin/users?limit=2', { headers: { Authorization: `Bearer ${adminToken}` } });
+check('GET /admin/users admin -> 200 paginated', r.status === 200 && Array.isArray(r.json?.data) && typeof r.json?.meta?.total === 'number', `got ${r.status} ${r.text.slice(0, 120)}`);
 
 // CRM lead CRUD (ownership-scoped to the bearer user; manual leads forced UNVERIFIED)
 r = await call('/leads', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ name: 'Probe Lead', company: 'ProbeCo', email: 'probe@probe.example', verificationStatus: 'VERIFIED', pipelineStage: 'qualified' }) });

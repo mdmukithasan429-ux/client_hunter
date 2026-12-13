@@ -115,7 +115,7 @@ export default function HomePage() {
               ["<3s", "Real-Time Enrichment"],
             ].map(([value, label]) => (
               <Reveal key={label}>
-                <p className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text font-display text-4xl font-black tracking-tight text-transparent">
+                <p className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text font-display text-3xl font-black tracking-tight text-transparent sm:text-4xl">
                   {value}
                 </p>
                 <p className="mt-1.5 text-sm text-ink-muted">{label}</p>

@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   scoreBox: { minWidth: 42, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, backgroundColor: 'rgba(99,102,241,0.18)', borderWidth: 1, borderColor: 'rgba(99,102,241,0.35)', alignItems: 'center' },
   scoreText: { color: '#C7D2FE', fontWeight: '800', fontSize: 12 },
   featuresGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  featureCard: { width: '48%', minWidth: 160 },
+  featureCard: { width: '48%', minWidth: 140 },
   featureIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(99,102,241,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   featureTitle: { color: colors.text, fontWeight: '800', fontSize: 14, marginBottom: 6 },
   featureText: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },

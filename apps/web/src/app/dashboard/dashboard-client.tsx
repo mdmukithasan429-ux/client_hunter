@@ -935,10 +935,10 @@ export function DashboardClient({
                 </Link>
               </>
             )}
-            <button type="button" onClick={() => setShowIntegrations(true)} className="btn-secondary hidden !px-4 !py-2.5 text-[13px] md:inline-flex">
+            <button type="button" onClick={() => setShowIntegrations(true)} className="btn-secondary inline-flex !px-4 !py-2.5 text-[13px]">
               Integrations
             </button>
-            <button type="button" onClick={() => setShowAddLead(true)} className="btn-secondary hidden !px-4 !py-2.5 text-[13px] sm:inline-flex">
+            <button type="button" onClick={() => setShowAddLead(true)} className="btn-secondary inline-flex !px-4 !py-2.5 text-[13px]">
               + Add Prospect
             </button>
             <button
@@ -1727,7 +1727,7 @@ export function DashboardClient({
       {pitchLead && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="presentation">
           <button type="button" aria-label="Close AI pitch studio" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setPitchLeadId(null)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="pitch-title" className="glass-panel animate-view-enter relative flex max-h-[90vh] w-full max-w-2xl flex-col p-6 sm:p-7" style={{ background: "var(--app-card-solid)" }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="pitch-title" className="glass-panel animate-view-enter relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto p-6 sm:p-7" style={{ background: "var(--app-card-solid)" }}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="pitch-title" className="font-display text-2xl font-black tracking-tight text-ink-primary">AI Cold Outreach Studio</h2>
@@ -1887,7 +1887,7 @@ export function DashboardClient({
 
       <NovaChat />
 
-      <div aria-live="polite" className="pointer-events-none fixed bottom-5 right-5 z-[90] flex w-[min(92vw,380px)] flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-24 right-5 z-[90] flex w-[min(92vw,380px)] flex-col gap-2">
         {toasts.map((toast) => (
           <p
             key={toast.id}

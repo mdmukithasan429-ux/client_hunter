@@ -43,6 +43,19 @@ if (login.status !== 200) {
 const token = login.json.data.token;
 const auth = { Authorization: `Bearer ${token}` };
 
+// Ensure the tester carries the DB admin flag (complementing ADMIN_EMAILS).
+const meId = login.json.data.user?.id;
+let adminFlagSet = Boolean(login.json.data.user?.isAdmin);
+if (meId) {
+  const flag = await call(`/admin/users/${meId}`, {
+    method: 'PATCH',
+    headers: auth,
+    body: JSON.stringify({ isAdmin: true }),
+  });
+  adminFlagSet = flag.status === 200 || adminFlagSet;
+  console.log(adminFlagSet ? 'Premium tester DB admin flag set.' : `Admin flag step skipped (${flag.status}) — ADMIN_EMAILS allowlist may already cover it.`);
+}
+
 let status = await call('/subscriptions/status', { headers: auth });
 if (status.json?.data?.plan !== 'PRO' || status.json?.data?.subStatus !== 'ACTIVE') {
   const trx = `TESTER${Date.now()}`;
@@ -72,4 +85,5 @@ console.log(`Email:    ${email}`);
 console.log(`Password: ${password}`);
 console.log(`Plan:     ${data?.plan} (${data?.subStatus}, ${data?.remainingDays} days left)`);
 console.log(`Expires:  ${data?.subExpiresAt}`);
+console.log(`Admin:    ${adminFlagSet ? 'yes (DB flag and/or ADMIN_EMAILS allowlist)' : 'via ADMIN_EMAILS allowlist only'}`);
 if (data?.plan !== 'PRO' || data?.subStatus !== 'ACTIVE') process.exit(1);
