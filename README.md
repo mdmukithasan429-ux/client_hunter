@@ -128,7 +128,7 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 | GET | `/auth/me` | Current user |
 | POST | `/subscriptions/request` | Submit bKash/Nagad TrxID (PENDING) |
 | GET | `/subscriptions/status` | Plan, status, remaining days, history |
-| GET/PATCH | `/subscriptions/admin/*` | Admin list/approve/reject (⚠️ role guard TODO) |
+| GET/PATCH | `/subscriptions/admin/*` | Admin list/approve/reject (ADMIN_EMAILS allowlist) |
 
 ---
 

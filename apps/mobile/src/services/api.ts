@@ -166,11 +166,10 @@ export async function fetchHealth(): Promise<boolean> {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The TypeScript backend does not ship `/auth/*` and `/subscriptions/*` routes
- * yet. Until they land, the mobile app falls back to a local demo session
- * (the same behaviour as the web app) when those endpoints are missing or the
- * server cannot be reached. Set EXPO_PUBLIC_DEMO_AUTH=false to disable it and
- * surface raw API errors instead.
+ * Offline demo fallback: when the API is unreachable (network error, 404 or
+ * 501), the mobile app falls back to a local demo session so screens stay
+ * explorable without a backend. Set EXPO_PUBLIC_DEMO_AUTH=false to surface
+ * raw API errors instead.
  */
 const DEMO_FALLBACK = (process.env.EXPO_PUBLIC_DEMO_AUTH || 'true').toLowerCase() !== 'false';
 

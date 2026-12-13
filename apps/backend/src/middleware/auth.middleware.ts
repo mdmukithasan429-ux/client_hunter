@@ -4,6 +4,7 @@ import { AppError } from '../utils/appError';
 import { getTokenFromRequest } from '../utils/auth';
 import { verifyToken } from '../utils/jwt';
 import { AuthUser, SubStatus } from '../types';
+import { env } from '../config/env';
 
 const userSelect = {
   id: true,
@@ -124,6 +125,36 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   } catch (err) {
     next(err);
   }
+}
+
+let warnedAdminAllowAll = false;
+
+/**
+ * Require an admin account (email allowlist via ADMIN_EMAILS).
+ * If ADMIN_EMAILS is unset, any authenticated user passes (dev fallback) with
+ * a one-time warning — set ADMIN_EMAILS in production to lock admin routes.
+ */
+export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
+  if (!req.user) {
+    next(AppError.unauthorized('Authentication required. Please log in.'));
+    return;
+  }
+
+  if (env.ADMIN_EMAILS.length === 0) {
+    if (!warnedAdminAllowAll) {
+      warnedAdminAllowAll = true;
+      console.warn('[admin-warning] ADMIN_EMAILS is not set; admin endpoints accept any authenticated user. Set ADMIN_EMAILS in production.');
+    }
+    next();
+    return;
+  }
+
+  if (!env.ADMIN_EMAILS.includes(req.user.email.toLowerCase())) {
+    next(AppError.forbidden('Admin access required.'));
+    return;
+  }
+
+  next();
 }
 
 /** Require an ACTIVE, non-expired subscription. Auto-downgrades stale rows. */

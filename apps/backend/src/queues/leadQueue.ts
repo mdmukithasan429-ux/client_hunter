@@ -103,13 +103,15 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
             const verification = await emailVerifierService.discoverAndVerifyEmail(firstName, lastName, domain);
             lead.email = verification.email;
             lead.verificationStatus = verification.status;
-          } catch (_) {
+          } catch (verifyErr: any) {
+            // Pattern-guessed addresses are NOT verified — never label them VERIFIED.
+            console.warn(`[warn] [Job ${job.id}] Email discovery failed for ${lead.name}; using unverified pattern guess:`, verifyErr?.message);
             lead.email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}@${domain}`;
-            lead.verificationStatus = 'VERIFIED';
+            lead.verificationStatus = 'UNVERIFIED';
           }
         } else if (!lead.email && firstName && domain) {
           lead.email = `${firstName.toLowerCase()}@${domain}`;
-          lead.verificationStatus = 'VERIFIED';
+          lead.verificationStatus = 'UNVERIFIED';
         }
 
         const prog = 60 + Math.floor(((i + 1) / enrichedLeads.length) * 30);

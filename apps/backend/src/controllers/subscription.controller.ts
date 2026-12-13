@@ -88,15 +88,11 @@ export class SubscriptionController {
   }
 
   /**
-   * Approve or reject a request. NOTE: no role check yet - any authenticated
-   * user can call this endpoint. Add an admin role guard before production.
+   * Approve or reject a request. Guarded by requireAdmin (ADMIN_EMAILS
+   * allowlist; any-authenticated fallback only when the allowlist is unset).
    */
   static async adminApprove(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      console.warn(
-        '[admin-warning] adminApprove called without an admin role check; ' +
-          'any authenticated user can approve or reject subscriptions.'
-      );
 
       const { id } = req.params;
       const { action } = adminActionSchema.parse(req.body);

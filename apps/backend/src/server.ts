@@ -39,10 +39,10 @@ async function bootstrap() {
       console.log('HTTP server closed.');
       try {
         if (leadWorker) {
-          try { await leadWorker.close(); } catch {}
+          try { await leadWorker.close(); } catch (err: any) { console.warn('[warn] Lead worker close failed:', err?.message); }
         }
         if (redisEnabled && redisConnection) {
-          try { await redisConnection.quit(); } catch {}
+          try { await redisConnection.quit(); } catch (err: any) { console.warn('[warn] Redis quit failed:', err?.message); }
         }
       } finally {
         // Always release the DB connection, even if a cleanup step fails.

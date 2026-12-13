@@ -800,7 +800,8 @@ export function parseMultiPlatformResult(
         fullName = (parsedUrl.hostname.replace(/^www\./, '').split('.')[0] || 'Executive') + ' Lead';
         fullName = fullName.replace(/\b\w/g, (c) => c.toUpperCase());
       }
-    } catch (_) {
+    } catch {
+      // Malformed profile URL — fall back to a generic display name.
       fullName = 'Executive Lead';
     }
   }
@@ -830,7 +831,8 @@ export function parseMultiPlatformResult(
         } else {
           company = 'Enterprise Corp';
         }
-      } catch (_) {
+      } catch {
+        // Malformed URL — fall back to a generic company label.
         company = 'Enterprise Corp';
       }
     }
@@ -838,8 +840,15 @@ export function parseMultiPlatformResult(
   company = company.replace(/[,.]?\s*(Inc\.?|LLC|Ltd\.?|Corp\.?|Corporation|Co\.)\s*$/i, '').trim();
   if (!company) company = 'Enterprise Corp';
 
-  // Domain derivation
-  const cleanDomainName = company.toLowerCase().replace(/[^a-z0-9]/g, '');
+  // Domain derivation: use only the first brand words so sentence-like scraped
+  // company strings ("EBI Securities located in Melville...") don't produce
+  // absurd domains like "ebisecuritieslocatedinmelville.com".
+  const cleanDomainName = company
+    .split(/\s+/)
+    .map((word) => word.toLowerCase().replace(/[^a-z0-9]/g, ''))
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('');
   const domain = cleanDomainName.length > 2 ? `${cleanDomainName}.com` : 'enterprise.com';
 
   // Email Extraction & Generation:
