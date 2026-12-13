@@ -64,23 +64,10 @@ export function NovaChat() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={open ? "Close Nova AI chat" : "Open Nova AI chat"}
-        className="fixed bottom-5 right-5 z-[60] inline-flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-brand-orange text-white shadow-lift transition hover:scale-105 active:scale-95"
+        className="fixed bottom-5 right-5 z-[60] inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-[rgba(244,123,53,0.55)] shadow-lift transition hover:scale-105 active:scale-95"
+        style={{ background: "var(--app-card-solid)" }}
       >
-        <svg
-          aria-hidden="true"
-          focusable="false"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-6 w-6"
-        >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          <path d="M8 9h8" />
-          <path d="M8 13h5" />
-        </svg>
+        <FeatureIcon name="NovaCopilot" className="h-9 w-9" />
       </button>
 
       {open && (
@@ -91,7 +78,7 @@ export function NovaChat() {
         >
           <header className="flex items-center gap-3 border-b p-4" style={{ borderColor: "var(--app-border)" }}>
             <span className="grid h-10 w-10 place-items-center rounded-xl border" style={{ borderColor: "var(--app-border)", background: "var(--app-elevated)" }}>
-              <FeatureIcon name="NovaCopilot" className="h-6 w-6" />
+              <FeatureIcon name="NovaCopilot" className="h-7 w-7" />
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-base font-extrabold text-ink-primary">Nova Copilot</h2>
@@ -108,7 +95,7 @@ export function NovaChat() {
                 <p
                   className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                     message.role === "user"
-                      ? "rounded-br-md bg-gradient-to-br from-accent to-violet-600 text-white"
+                      ? "rounded-br-md bg-[linear-gradient(120deg,#4F46E5,#7C3AED_55%,#F47B35)] text-white"
                       : "rounded-bl-md border text-ink-secondary"
                   }`}
                   style={message.role === "assistant" ? { borderColor: "var(--app-border)", background: "var(--app-elevated)" } : undefined}

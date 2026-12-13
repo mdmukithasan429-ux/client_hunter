@@ -204,17 +204,20 @@ export const LeadPulseFeatureIcons = {
     </svg>
   ),
   NovaCopilot: ({ className = "w-6 h-6" }: { className?: string }) => (
+    // Actual ClientHunter brand mark at feature-icon scale: navy squircle,
+    // orange ring, ECG pulse wave into the verified-lead target node.
     <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+      <rect x="2.5" y="2.5" width="27" height="27" rx="8" fill="#10243B" stroke="#F47B35" strokeWidth="1.4" />
+      <circle cx="21" cy="12" r="4.6" stroke="#F47B35" strokeOpacity="0.55" strokeWidth="1.4" />
       <path
-        d="M16 4L18.9 13.1L28 16L18.9 18.9L16 28L13.1 18.9L4 16L13.1 13.1L16 4Z"
-        fill="#8B5CF6"
-        fillOpacity="0.2"
-        stroke="#8B5CF6"
-        strokeWidth="2"
+        d="M6 19.5H10.5L12.8 13L16.2 22L18.4 16.8L21 12"
+        stroke="#F47B35"
+        strokeWidth="2.2"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="24.5" cy="7.5" r="2.3" fill="#F47B35" />
-      <circle cx="7.5" cy="24.5" r="1.7" fill="#6366F1" />
+      <circle cx="21" cy="12" r="2.4" fill="#F47B35" />
+      <circle cx="21" cy="12" r="1" fill="#FFF5E9" />
     </svg>
   ),
   LiveStreamBolt: ({ className = "w-6 h-6" }: { className?: string }) => (

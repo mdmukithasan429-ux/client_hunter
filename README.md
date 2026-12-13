@@ -298,7 +298,7 @@ flowchart TB
 - **Tailwind:** production build via PostCSS on web (`npm run build:web`); NativeWind v4 on mobile. No CDN scripts anywhere.
 - **Motion:** view enter/leave + staggered panels in the dashboard, scroll reveals on landing (shared observer), card entrances on auth pages — all gated by `prefers-reduced-motion`.
 - **Performance:** Turbopack dev/build, SSR-initialized dashboard data (server-fetched leads, no client waterfall), route skeleton `loading.tsx` files, paginated lead rendering (24 at a time), lazy-loaded subscription/admin panels, gzip-compressed API responses, serialized async disk writes in the fallback store, DB reconnect loop at boot.
-- **SEO (web):** canonical/OG/Twitter metadata, JSON-LD, robots policy (landing indexed; app/auth `noindex`), semantic landmarks, skip link, focus-visible rings, ARIA tabs/dialogs.
+- **SEO (web):** keyword-rich metadata per page (titles/descriptions/canonicals), Organization + WebSite + SoftwareApplication JSON-LD on the landing page, FAQPage schema on `/pricing` (mirrors visible FAQs), generated `sitemap.xml` (public routes only), `robots.txt` (private app/auth/api paths disallowed), branded 1200×630 OG/Twitter images, web manifest, semantic landmarks, skip link, focus-visible rings, ARIA tabs/dialogs. (App/auth routes are `noindex`.)
 
 ---
 

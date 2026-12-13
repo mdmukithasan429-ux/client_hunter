@@ -6,9 +6,16 @@ import { PLATFORMS } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Platforms & Integrations",
-  description: "Connect LinkedIn, Apollo, People Data Labs, Hunter, Clearbit, ZoomInfo, Salesforce and HubSpot to ClientHunter AI.",
+  description: "Discover prospects across LinkedIn, X, Upwork, Apollo, Crunchbase and custom domains with one ClientHunter AI enrichment workflow.",
   alternates: { canonical: "/platforms" },
-  keywords: ["integrations", "LinkedIn API", "Apollo", "People Data Labs", "Salesforce CRM", "HubSpot"],
+  keywords: [
+    "LinkedIn lead finder",
+    "Apollo alternative",
+    "People Data Labs integration",
+    "multi-platform lead discovery",
+    "B2B data providers",
+    "CRM lead export",
+  ],
 };
 
 const DESCRIPTIONS: Record<string, string> = {

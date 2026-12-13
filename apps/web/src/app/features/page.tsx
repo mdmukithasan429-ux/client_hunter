@@ -9,7 +9,15 @@ export const metadata: Metadata = {
   title: "Features",
   description: "Real-time LinkedIn discovery, triple-layer email verification, AI intent scoring, personalized outreach, async pipeline and analytics.",
   alternates: { canonical: "/features" },
-  keywords: ["lead generation features", "email verification", "AI intent scoring", "LinkedIn scraping", "sales pipeline"],
+  keywords: [
+    "lead generation features",
+    "email verification tool",
+    "AI intent scoring",
+    "LinkedIn lead finder",
+    "sales pipeline tracker",
+    "B2B prospecting features",
+    "lead enrichment features",
+  ],
 };
 
 const FEATURE_ICONS: Array<import("@/components/brand-icon").FeatureIconName> = [

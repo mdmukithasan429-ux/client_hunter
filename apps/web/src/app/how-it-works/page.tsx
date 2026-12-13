@@ -8,7 +8,13 @@ export const metadata: Metadata = {
   title: "How It Works",
   description: "Define your ICP, let AI enrich and verify prospects across platforms, then export or launch outreach — in three steps.",
   alternates: { canonical: "/how-it-works" },
-  keywords: ["how it works", "ICP", "lead enrichment workflow", "verified leads in 3 steps"],
+  keywords: [
+    "how B2B lead generation works",
+    "ICP targeting tool",
+    "lead enrichment workflow",
+    "verified leads in 3 steps",
+    "ideal customer profile finder",
+  ],
 };
 
 const DETAILS = [

@@ -13,17 +13,55 @@ export const metadata: Metadata = {
   description:
     "ClientHunter AI discovers, enriches, and verifies your ideal B2B prospects in real time, then auto-generates hyper-personalized AI outreach.",
   alternates: { canonical: "/" },
+  keywords: [
+    "B2B lead generation",
+    "find verified leads online",
+    "LinkedIn prospecting tool",
+    "AI email outreach",
+    "intent signals B2B",
+    "lead scoring software",
+    "sales intelligence platform",
+  ],
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "ClientHunter AI",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  description:
-    "AI-powered B2B lead generation: discover, enrich, verify, and reach out to prospects in real time.",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://lead.codernest.cloud/#organization",
+      name: "ClientHunter AI",
+      url: "https://lead.codernest.cloud/",
+      logo: "https://lead.codernest.cloud/favicon.svg",
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://lead.codernest.cloud/#website",
+      name: "ClientHunter AI",
+      url: "https://lead.codernest.cloud/",
+      publisher: { "@id": "https://lead.codernest.cloud/#organization" },
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "ClientHunter AI",
+      url: "https://lead.codernest.cloud/",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description:
+        "AI-powered B2B lead generation: discover, enrich, verify, and reach out to prospects in real time.",
+      featureList: [
+        "Multi-platform B2B lead discovery",
+        "Triple-layer email verification",
+        "AI intent scoring",
+        "Personalized AI outreach drafts",
+        "CRM pipeline management and CSV/JSON export",
+      ],
+      offers: [
+        { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
+        { "@type": "Offer", name: "PRO", price: "9", priceCurrency: "USD" },
+      ],
+    },
+  ],
 };
 
 

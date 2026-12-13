@@ -7,7 +7,14 @@ export const metadata: Metadata = {
   title: "Pricing",
   description: "Start free with ClientHunter AI, upgrade to PRO for unlimited searches, triple-layer verification and AI outreach. Pay with bKash or Nagad.",
   alternates: { canonical: "/pricing" },
-  keywords: ["pricing", "free plan", "PRO subscription", "bKash", "Nagad"],
+  keywords: [
+    "lead generation pricing",
+    "free B2B lead finder plan",
+    "PRO subscription lead software",
+    "pay with bKash Nagad software",
+    "affordable lead generation tool",
+    "email verification pricing",
+  ],
 };
 
 const PLANS = [
@@ -40,8 +47,19 @@ const FAQS = [
 ];
 
 export default function PricingPage() {
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQS.map(([question, answer]) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
   return (
-    <PageShell
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+      <PageShell
       eyebrow="Pricing"
       title="Simple pricing, serious pipeline"
       description="Start free. Upgrade when you need unlimited discovery, triple-layer verification and AI outreach."
@@ -95,6 +113,7 @@ export default function PricingPage() {
           ))}
         </div>
       </div>
-    </PageShell>
+      </PageShell>
+    </>
   );
 }

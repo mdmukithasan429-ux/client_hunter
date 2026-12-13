@@ -229,6 +229,14 @@ Renamed the product display brand across the full codebase, following the suppli
 - **Intentionally unchanged (compatibility, matching the supplied brand code):** `LeadPulseIcon`/`LeadPulseFeatureIcons` component identifiers, npm workspace package names (`@leadpulse/*`), storage keys (`leadpulse_auth`, `leadpulse_token`, `leadpulse_*`, `lp_theme`), the premium tester account email (`premium.tester@leadpulse.ai` — a DB identity, not display copy), Expo slug, Render service name `leadpulse-api`, Docker container name, deployed domains (`lead.codernest.cloud`), and historical WORK_LOG entries (this phase is the rename record).
 - **Verified live:** landing HTML title is `ClientHunter AI — AI-Powered B2B Lead Generation Platform` with zero `LeadPulse AI` display strings; backend root returns `ClientHunter AI API`; backend/web/mobile typechecks + web lint/build clean; probe 32/32, test-auth 15/15, verify-full-stack 26/26.
 
+## Phase 27 — SEO overhaul + Nova brand icon/button (2026-12-13)
+
+- **SEO metadata:** layout keywords expanded from 5 generic terms to 14 search-intent terms (incl. long-tail and Bangladesh/bKash angles) plus `authors/creator/publisher/applicationName/category` and OG locale; landing page gained its own keyword set; features/platforms/how-it-works/pricing keyword lists expanded with long-tail search phrases. Platforms meta description corrected to describe actual data sources (no Salesforce/HubSpot connect claims, consistent with the hidden-integrations honesty of Phase 20). No ranking position can be guaranteed — ranking depends on authority, content, competition and time; this pass implements every on-page/technical factor under the codebase's control.
+- **Structured data:** landing JSON-LD is now an `@graph` (Organization + WebSite + SoftwareApplication with Free/PRO offers and a real feature list; no fabricated ratings). Pricing gained `FAQPage` schema generated from the same `FAQS` array the page renders (Q&A text mirrors visible content exactly).
+- **New SEO infrastructure files:** `app/sitemap.ts` (7 public routes with priorities), `app/robots.ts` (allow public, disallow dashboard/auth/api, sitemap reference), `app/opengraph-image.tsx` + `app/twitter-image.tsx` (branded 1200×630 navy card with Client**Hunter** wordmark, AI badge, radar rings, pulse wave), `app/manifest.ts` (ClientHunter AI standalone PWA manifest).
+- **Nova branding:** the `NovaCopilot` feature icon is redrawn as the actual ClientHunter brand mark at icon scale (navy squircle, orange ring, ECG pulse into the target node) — every usage (landing/features cards, chat panel header) updates automatically. The floating chat button drops the violet gradient + generic message glyph for a brand-styled card button (app-card background, orange border, brand icon); user chat bubbles use the official indigo→violet→orange brand gradient.
+- **Verified live (10/10):** `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/opengraph-image`, `/twitter-image` all serve correctly; home HTML carries expanded keywords + `og:image`; landing/pricing JSON-LD parses with the expected types; production build lists all new routes. Standard suites re-run green (probe 32/32, verify-full-stack 26/26).
+
 ## Verification baseline (current)
 
 | Check | Result |
@@ -245,6 +253,7 @@ Renamed the product display brand across the full codebase, following the suppli
 | Admin + CRM live E2E (Phase 20, incl. ADMIN_EMAILS-locked ownership phase) | ✅ 22/22 + 14/14 |
 | Main engine E2E (Phase 21: 6 platforms, dedupe, worker, SSE) | ✅ 12/12 |
 | REA API surface audit (Phase 25: backend dist + web chunks + runtime capture) | ✅ complete coverage, 0 undocumented routes after doc fixes |
+| SEO endpoints live check (Phase 27: sitemap/robots/manifest/OG/JSON-LD) | ✅ 10/10 |
 
 ## Known remaining items
 
