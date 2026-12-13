@@ -349,6 +349,7 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
+| GET | `/` | API service info (name/version/status) — served at the server origin root, outside the `/api/v1` prefix |
 | GET | `/health` | Liveness + DB status |
 | GET | `/leads?limit=&page=&q=&pipelineStage=&saved=` | List leads (DB or fallback store; ownership-scoped for signed-in users) |
 | CRUD | `/leads`, `/leads/:id` | CRM lead CRUD (create forced UNVERIFIED; stage/saved/notes/edit/delete) |
@@ -366,6 +367,7 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 | POST | `/auth/logout` | Clear session |
 | GET | `/auth/providers` |Enabled auth providers (`{ google: boolean, apple: boolean }`) |
 | GET | `/auth/google` + `/callback` | Google OAuth (needs `GOOGLE_CLIENT_ID/SECRET`; local users are provisioned on first sign-in) |
+| POST | `/auth/google/exchange` | Exchange the single-use OAuth code from `/auth/success` for a session (sets cookie + returns token; code expires and is consumed once) |
 | GET | `/auth/me` | Current user |
 | POST | `/subscriptions/request` | Submit bKash/Nagad TrxID (PENDING) |
 | GET | `/subscriptions/status` | Plan, status, remaining days, history |
@@ -393,7 +395,7 @@ With backend + web running:
 
 ```bash
 node scripts/verify-full-stack.mjs   # pages/assets 200, API health, auth flow, mojibake scan (26 checks)
-node scripts/probe-api.mjs           # full API surface + admin/CRM/error paths incl. malformed JSON (30 checks)
+node scripts/probe-api.mjs           # full API surface + admin/CRM/error paths incl. malformed JSON (32 checks)
 node scripts/test-auth.mjs           # register → duplicate 409 → login → subscription lifecycle (15 checks)
 node scripts/create-premium-tester.mjs  # provision premium.tester@leadpulse.ai (PRO/ACTIVE) for manual E2E testing
 npm run test:backend                   # backend unit tests: password/JWT/Zod/OAuth, CRM schemas, scan-engine parser (31 checks)

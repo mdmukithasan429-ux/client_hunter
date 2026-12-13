@@ -129,5 +129,17 @@ check('POST /auth/forgot-password invalid email -> 400', r.status === 400, `got 
 r = await call('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: 'short', password: 'NewPass456!' }) });
 check('POST /auth/reset-password short token -> 400', r.status === 400, `got ${r.status}`);
 
+r = await call('/auth/google/exchange', { method: 'POST', body: JSON.stringify({ code: 'invalid-code-probe' }) });
+check('POST /auth/google/exchange invalid code -> 401', r.status === 401, `got ${r.status} ${r.text.slice(0, 120)}`);
+
+// API-root info lives at the server origin root, outside the /api/v1 prefix.
+try {
+  const rootRes = await fetch(new URL('/', API).toString());
+  const rootJson = await rootRes.json().catch(() => null);
+  check('GET / API info -> 200', rootRes.status === 200 && rootJson?.name === 'LeadPulse AI API', `got ${rootRes.status} ${JSON.stringify(rootJson).slice(0, 100)}`);
+} catch (e) {
+  check('GET / API info -> 200', false, e.message);
+}
+
 console.log(`\nAPI probe: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

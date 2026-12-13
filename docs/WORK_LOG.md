@@ -209,6 +209,15 @@ Checked the remaining files not covered by Phases 20–23 (mobile screens/servic
 - **Backend:** startup banner no longer claims `CORS Allowed: All origins` — it reports the configured origin count + localhost/`*.vercel.app` rules that are actually enforced.
 - **Audited clean (no changes):** site header/mobile menu, theme toggle + pre-hydration init, layout metadata/viewport, 404 page, privacy/terms shells, features/platforms/how-it-works/pricing grids (breakpoint-prefixed throughout), `next.config.mjs` redirects + `serverExternalPackages`, docker-compose Redis service, root `vercel.json`/`render.yaml` (ADMIN_EMAILS already a synced secret), seed script (valid UTF-8; typechecks standalone), env-example key parity between root and backend, password rules consistent (8 chars) across signup/reset/backend, no TODO/FIXME markers in app source, remote serverless guards in redis/localStore/chat verified sound.
 
+## Phase 25 — REA black-box API audit (2026-12-13)
+
+Used REA (reverse-engineering toolkit) to independently inventory the shipped API surface and reconcile it against documentation and live behavior:
+
+- **Backend artifact analysis** (`rea-agents analyze-javascript-application` CLI over the built `apps/backend/dist`, Evidence `ev_e2962b8c…`): 42 files parsed, 0 failures, complete coverage, 34 endpoint nodes. Fragments confirm the full surface — auth (`register/login/logout/me/providers/google/google/callback/google/exchange/forgot-password/reset-password/apple`), leads (`/, /scan, /stream, /bulk, /:id`), users, admin (`/stats`, users, subscriptions + `/:id`), subscriptions (`request/status/admin/list/admin/:id`), chat, health, API root `/` — plus external calls to Serper search and Nubela work-email. No undocumented backend routes; no unexpected external endpoints.
+- **Web bundle analysis** (Evidence `ev_6359aaa7…` over the 7 API-bearing built chunks; full-tree analysis aborted in the analyzer (V8 exit 134), so the subset with complete coverage is the evidence boundary): 15 fetch/EventSource endpoint call sites and storage mechanisms observed — `sessionStorage` get/set/remove present (Phase 24 token storage), localStorage keys exactly `leadpulse_notes/saved_ids/stages`, `lp_theme`, and the auth hint. Exact URL strings are dynamic template concatenations (`${base}/auth/…`) that static analysis does not resolve into endpoint values (analyzer-stated limitation); paths are corroborated by source and the live probe suite.
+- **Runtime capture** (REA-controlled headless Chrome, 390×844 mobile viewport, Evidence `ev_3f68d2d2…`, confidence *observed*): sign-in page loads and executes at mobile size; network bodies are not retained by default in this capture mode, so runtime URL evidence is bounded to the completed scenario.
+- **Fixes from the audit (documentation/probe coverage):** `POST /auth/google/exchange` and `GET /` (API info) were implemented (remote same-origin work) but missing from both README API tables — now documented in root + backend READMEs. Exchange behavior verified live: invalid code → 401 "session expired", missing code → 400, single-use with 2-minute TTL in code. Probe extended with exchange-invalid (401) and API-root (200) checks (**30 → 32**).
+
 ## Verification baseline (current)
 
 | Check | Result |
@@ -218,12 +227,13 @@ Checked the remaining files not covered by Phases 20–23 (mobile screens/servic
 | Mobile `tsc` | ✅ clean |
 | Production build (Next.js, 13 app routes + custom 404) | ✅ |
 | `scripts/verify-full-stack.mjs` | ✅ 26/26 |
-| `scripts/probe-api.mjs` | ✅ 30/30 |
+| `scripts/probe-api.mjs` | ✅ 32/32 |
 | `scripts/test-auth.mjs` | ✅ 15/15 |
 | `scripts/create-premium-tester.mjs` | ✅ PRO/ACTIVE |
 | Live scan via new SERPER key + Upstash Redis/BullMQ (Phase 19) | ✅ 5 leads, ~6.3s, job 100% |
 | Admin + CRM live E2E (Phase 20, incl. ADMIN_EMAILS-locked ownership phase) | ✅ 22/22 + 14/14 |
 | Main engine E2E (Phase 21: 6 platforms, dedupe, worker, SSE) | ✅ 12/12 |
+| REA API surface audit (Phase 25: backend dist + web chunks + runtime capture) | ✅ complete coverage, 0 undocumented routes after doc fixes |
 
 ## Known remaining items
 

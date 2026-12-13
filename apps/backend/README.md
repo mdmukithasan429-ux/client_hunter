@@ -86,6 +86,8 @@ Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redi
 | POST | `/auth/logout` | – | Clear cookie |
 | GET | `/auth/providers` | – | Enabled OAuth providers (`{ google: boolean, apple: boolean }`) |
 | GET | `/auth/google` + `/auth/google/callback` | – | Google OAuth redirect/callback (needs `GOOGLE_CLIENT_ID/SECRET`; signed-out users auto-provision as FREE) |
+| POST | `/auth/google/exchange` | – | Exchange single-use OAuth code (from `/auth/success?code=`) → session cookie + token pair |
+| GET | `/` | – | API service info (server origin root, outside `API_PREFIX`; see `src/app.ts`) |
 | GET | `/auth/me` | required | Current principal |
 | POST | `/subscriptions/request` | required | Submit TrxID → PENDING request |
 | GET | `/subscriptions/status` | required | Plan, status, remaining days, history |
