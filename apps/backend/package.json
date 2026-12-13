@@ -12,6 +12,7 @@
     "prisma:push": "prisma db push",
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx prisma/seed.ts",
+    "test": "tsx --test tests/*.test.ts",
     "test:auth": "node ../../scripts/test-auth.mjs"
   },
   "keywords": [

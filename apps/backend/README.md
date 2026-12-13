@@ -26,6 +26,7 @@ npm run dev                   # tsx watch → http://localhost:5001/api/v1
 | `npm run dev`      | Dev server with hot reload (`tsx watch`)          |
 | `npm run build`    | `prisma generate` + `tsc` → `dist/`               |
 | `npm run start`    | Production server from `dist/`                    |
+| `npm run test`     | Unit tests (password/JWT/Zod/OAuth helpers, node:test via tsx) |
 | `npm run test:auth`| End-to-end auth + subscription lifecycle checks   |
 | `npm run prisma:push`    | Sync schema to SQLite                           |
 | `npm run prisma:migrate` | Create/apply a migration                        |
@@ -87,6 +88,7 @@ Error contract: `{ success:false, status, message, errors?|details? }` — valid
 - **Shutdown:** SIGTERM/SIGINT closes HTTP, then the BullMQ worker and Redis (if any), and always disconnects Prisma (`finally`), with a 10s force-exit guard.
 - **Upstream calls:** Serper pagination catches per-page; Gemini chat is raced against a 20s timeout so a hung provider can't hang the client.
 - **Responses:** gzip compression on all JSON (lead payloads shrink ~10×); disk fallback writes are serialized through an async write chain so they never block the event loop or interleave.
+- **Security:** auth endpoints are rate-limited (15 attempts/min/IP with `X-RateLimit-*` headers); CORS only allows configured origins, localhost (any port) and `*.vercel.app` (no-Origin non-browser clients always pass).
 - **DB resilience:** if the initial connection fails, a background reconnect loop retries every 5s until the database is reachable (circuit breaker clears automatically).
 - **Queue:** with `REDIS_URL` set, scans enqueue to BullMQ (`lead-processing-queue`, exponential backoff); without it, scans run synchronously.
 

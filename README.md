@@ -144,6 +144,7 @@ npm run build:backend   # Prisma generate + tsc
 npm run lint:web        # ESLint (Next core-web-vitals + TS)
 npm run typecheck:web   # tsc --noEmit for the web app
 npm run prisma:push     # sync SQLite schema
+npm run test:backend    # backend unit tests (node:test via tsx)
 ```
 
 ## Verification (QA)

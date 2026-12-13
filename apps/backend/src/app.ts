@@ -9,8 +9,18 @@ import { notFoundHandler } from './middleware/notFoundHandler';
 import { errorHandler } from './middleware/errorHandler';
 import { apiRouter } from './routes';
 
+function isOriginAllowed(origin: string | undefined): boolean {
+  if (!origin) return true; // Non-browser clients (mobile app, curl, server-to-server)
+  if (env.CORS_ORIGINS.includes(origin)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  if (origin.endsWith('.vercel.app')) return true;
+  return false;
+}
+
 const corsOptions: cors.CorsOptions = {
-  origin: true, // Allow all origins (localhost:3000, lead.codernest.cloud, *.vercel.app, *.render.com, etc.)
+  origin(origin, callback) {
+    callback(null, isOriginAllowed(origin));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: [
@@ -27,6 +37,7 @@ const corsOptions: cors.CorsOptions = {
 
 export function createApp(): Application {
   const app = express();
+  app.set('trust proxy', 1); // Correct req.ip behind Render/Vercel proxies
 
   // CORS first - before all middleware and routes
   app.options('*', cors(corsOptions)); // Handle preflight for every route

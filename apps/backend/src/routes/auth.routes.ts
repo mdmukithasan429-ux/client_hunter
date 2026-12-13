@@ -1,11 +1,18 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/auth.controller';
 import { requireAuth } from '../middleware/auth.middleware';
+import { createRateLimiter } from '../utils/rateLimit';
 
 export const authRouter = Router();
 
-authRouter.post('/register', AuthController.register);
-authRouter.post('/login', AuthController.login);
+const authAttemptLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 15,
+  message: 'Too many authentication attempts. Please wait a minute and try again.',
+});
+
+authRouter.post('/register', authAttemptLimiter, AuthController.register);
+authRouter.post('/login', authAttemptLimiter, AuthController.login);
 authRouter.post('/logout', AuthController.logout);
 authRouter.get('/me', requireAuth, AuthController.me);
 authRouter.get('/providers', AuthController.providers);
