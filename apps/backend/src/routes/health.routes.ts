@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma, isDbConnected, setDbConnected } from '../config/db';
 import { ApiResponse } from '../utils/apiResponse';
+import { env } from '../config/env';
 
 export const healthRouter = Router();
 
@@ -31,6 +32,9 @@ healthRouter.get('/', async (_req: Request, res: Response) => {
         status: dbStatus,
         latencyMs: dbLatencyMs,
         type: 'PostgreSQL',
+      },
+      supabase: {
+        configured: Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY),
       },
     },
   };

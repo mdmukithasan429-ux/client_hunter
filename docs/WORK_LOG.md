@@ -128,6 +128,14 @@ The requested Next.js/PostgreSQL subscription spec was adapted to the actual sta
 - Deploy configs updated: `render.yaml` now expects pooled/direct Postgres URLs via secrets (no more `file:./dev.db`), root/backend `.env.example` document both URLs.
 - Verified end-to-end on PostgreSQL: health reports `PostgreSQL` connected; unit tests 10/10; test-auth 15/15; API probe 17/17; verify-full-stack 26/26; premium tester re-provisioned as PRO/ACTIVE in the new database.
 
+## Phase 17 — Supabase API keys configured (2026-12-13)
+
+- Project Supabase URL + publishable/secret keys stored in the gitignored `apps/backend/.env` only (server-side; secret key never exposed to web/mobile clients, never committed).
+- Backend config (`src/config/env.ts`) exposes `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`; `/health` reports `services.supabase.configured` without leaking values.
+- Live verification against PostgREST: secret key reads rows (service role, RLS bypass) while the publishable key returns zero rows under RLS — the secure default for browser-style access, with Prisma direct connections unaffected.
+- A third provided token of unspecified purpose was stored locally as `SUPABASE_SIGNING_SECRET` (unused by current code) rather than guessed at.
+- ⚠️ The secret key was shared in chat — **rotate it in the Supabase dashboard** and update `.env` accordingly.
+
 ## Verification baseline (current)
 
 | Check | Result |

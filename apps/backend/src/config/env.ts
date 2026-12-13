@@ -43,6 +43,12 @@ export const env = {
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
   GOOGLE_REDIRECT_URI: process.env.GOOGLE_REDIRECT_URI || '',
   FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:3000',
+  // Supabase project keys — server-side only. The secret key bypasses RLS and
+  // must never be exposed to browsers/mobile clients. The publishable key is
+  // safe to distribute but currently unused by the app (Prisma connects directly).
+  SUPABASE_URL: (process.env.SUPABASE_URL || '').replace(/\/+$/, ''),
+  SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+  SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY || '',
   REDIS_URL: process.env.REDIS_URL || '',
   PROXYCURL_API_KEY: process.env.PROXYCURL_API_KEY || process.env.NUBELA_API_KEY || '',
   NUBELA_API_KEY: process.env.NUBELA_API_KEY || process.env.PROXYCURL_API_KEY || '',

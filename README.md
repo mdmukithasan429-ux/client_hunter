@@ -307,7 +307,7 @@ npm run prisma:push
 npm run dev                   # http://localhost:5001/api/v1
 ```
 
-Key env: `DATABASE_URL` (Supabase pooled `:6543?pgbouncer=true`) + `DIRECT_URL` (direct `:5432` for migrations), `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, optional `REDIS_URL` (empty = queue disabled), optional provider keys (`SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, …). See `apps/backend/README.md`.
+Key env: `DATABASE_URL` (Supabase pooled `:6543?pgbouncer=true`) + `DIRECT_URL` (direct `:5432` for migrations), `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, Supabase server keys (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` — secret stays server-side only), optional `REDIS_URL` (empty = queue disabled), optional provider keys (`SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, …). See `apps/backend/README.md`.
 
 ### 2) Web (Next.js, :3000)
 

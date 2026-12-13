@@ -50,6 +50,7 @@ Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redi
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Google OAuth credentials (enables `/auth/google`) |
 | `GOOGLE_REDIRECT_URI` | no     | Explicit OAuth callback URL (default derived from `PORT`/`API_PREFIX`) |
 | `FRONTEND_URL`    | no       | Next.js origin the OAuth callback redirects to (default `http://localhost:3000`) |
+| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` | no | Supabase REST keys (server-side only; secret key bypasses RLS — never expose to clients). Reported as `services.supabase.configured` on `/health` |
 | `CORS_ORIGIN`     | no       | Extra allowed origins (comma-separated)           |
 | `SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, `APOLLO_API_KEY`, `PROXYCURL_API_KEY` | no | Live enrichment/search/chat providers |
 
