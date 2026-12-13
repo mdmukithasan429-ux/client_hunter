@@ -4,11 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { ApiError, clearSessionHint, hasSessionHint, subscriptionApi } from "@/lib/api";
-import type { PaymentMethod, SubscriptionPlan, SubscriptionRecord, SubscriptionStatus } from "@/lib/types";
+import type { PaymentMethod, SubscriptionPlan, SubscriptionStatus } from "@/lib/types";
 
 interface SubscriptionPanelProps {
   notify: (message: string, tone?: "success" | "info" | "error") => void;
-  isAdmin?: boolean;
 }
 
 const PLANS = [
@@ -31,7 +30,7 @@ const PLANS = [
   },
 ];
 
-export function SubscriptionPanel({ notify, isAdmin = false }: SubscriptionPanelProps) {
+export function SubscriptionPanel({ notify }: SubscriptionPanelProps) {
   const [status, setStatus] = useState<SubscriptionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [signedOut, setSignedOut] = useState(false);
@@ -40,8 +39,6 @@ export function SubscriptionPanel({ notify, isAdmin = false }: SubscriptionPanel
   const [transactionId, setTransactionId] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [adminSubs, setAdminSubs] = useState<SubscriptionRecord[]>([]);
-  const [adminBusyId, setAdminBusyId] = useState<string | null>(null);
 
   const loadStatus = useCallback(async () => {
     if (!hasSessionHint()) {
@@ -67,36 +64,12 @@ export function SubscriptionPanel({ notify, isAdmin = false }: SubscriptionPanel
     }
   }, [notify]);
 
-  const loadAdminList = useCallback(async () => {
-    if (!isAdmin) return;
-    try {
-      const list = await subscriptionApi.adminList();
-      setAdminSubs(list.filter((item) => item.status === "PENDING"));
-    } catch {
-      setAdminSubs([]);
-    }
-  }, [isAdmin]);
-
   useEffect(() => {
     // One-time status fetch on mount / when the session hint changes.
+    // Admin approvals live in the Admin dashboard tab (components/admin-panel.tsx).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadStatus();
-    void loadAdminList();
-  }, [loadStatus, loadAdminList]);
-
-  async function handleAdminAction(id: string, action: "approve" | "reject") {
-    if (adminBusyId) return;
-    setAdminBusyId(id);
-    try {
-      await subscriptionApi.adminAction(id, action);
-      notify(action === "approve" ? "Subscription approved and activated for 30 days." : "Subscription request rejected.", "success");
-      await Promise.all([loadStatus(), loadAdminList()]);
-    } catch (cause) {
-      notify(cause instanceof Error ? cause.message : "Admin action failed.", "error");
-    } finally {
-      setAdminBusyId(null);
-    }
-  }
+  }, [loadStatus]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -213,42 +186,6 @@ export function SubscriptionPanel({ notify, isAdmin = false }: SubscriptionPanel
                 <dd className="mt-0.5 font-extrabold text-brand-orange">{status.remainingDays}</dd>
               </div>
             </dl>
-          )}
-
-          {isAdmin && (
-            <div className="mt-6 rounded-2xl border border-brand-orange/30 bg-brand-orange/5 p-4">
-              <h4 className="text-sm font-extrabold uppercase tracking-wide text-brand-orange">Admin — pending approvals</h4>
-              {adminSubs.length === 0 ? (
-                <p className="mt-2 text-sm text-ink-muted">No pending subscription requests.</p>
-              ) : (
-                <ul className="mt-3 space-y-2.5">
-                  {adminSubs.map((item) => (
-                    <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm" style={{ borderColor: "var(--app-border)", background: "var(--app-elevated)" }}>
-                      <span className="min-w-0 flex-1 font-semibold text-ink-primary">
-                        {item.plan} · {String(item.paymentMethod).toUpperCase()} · {item.transactionId}
-                        <span className="block text-xs font-medium text-ink-muted">Amount ৳{item.amount}</span>
-                      </span>
-                      <button
-                        type="button"
-                        disabled={adminBusyId === item.id}
-                        onClick={() => void handleAdminAction(item.id, "approve")}
-                        className="btn-primary !px-3.5 !py-2 text-[13px]"
-                      >
-                        {adminBusyId === item.id ? "Working…" : "Approve"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={adminBusyId === item.id}
-                        onClick={() => void handleAdminAction(item.id, "reject")}
-                        className="btn-secondary !px-3.5 !py-2 text-[13px]"
-                      >
-                        Reject
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
           )}
 
           <h4 className="mt-6 text-sm font-extrabold uppercase tracking-wide text-ink-muted">History</h4>

@@ -67,7 +67,13 @@ Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redi
 | Method | Endpoint | Auth | Description |
 | ------ | -------- | ---- | ----------- |
 | GET | `/health` | – | Liveness + DB status |
-| GET/POST/PATCH/DELETE | `/users`, `/users/:id` | – | User CRUD |
+| GET/POST/PATCH/DELETE | `/users`, `/users/:id` | admin | User CRUD (admin-only; emails are PII) |
+| GET | `/admin/stats` | admin | Platform counters (users/leads/subscriptions/revenue) |
+| GET/POST/PATCH/DELETE | `/admin/users`, `/admin/users/:id` | admin | Admin user management: search/paginate, create (bcrypt password), plan/credits/admin/disable, delete (self-guards) |
+| GET | `/admin/subscriptions` | admin | All subscription requests (?status=, paginated, with requester) |
+| PATCH | `/admin/subscriptions/:id` | admin | Approve/reject (409 unless PENDING) |
+| POST | `/leads/bulk` | – (scoped) | Bulk delete/stage/save for CRM toolbar |
+| GET/POST/PATCH/DELETE | `/leads`, `/leads/:id` | – (scoped) | CRM lead CRUD — signed-in users are scoped to their own leads; strict admins (DB isAdmin/allowlist) see all |
 | GET | `/leads` | – | List leads (DB or fallback store) |
 | POST | `/leads/scan` | – | Targeted scan + enrichment + persist |
 | GET | `/leads/stream` | – | SSE scan-progress stream |
@@ -83,7 +89,7 @@ Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redi
 | GET | `/auth/me` | required | Current principal |
 | POST | `/subscriptions/request` | required | Submit TrxID → PENDING request |
 | GET | `/subscriptions/status` | required | Plan, status, remaining days, history |
-| GET | `/subscriptions/admin/list` | admin | Admin list (ADMIN_EMAILS allowlist) |
+| GET | `/subscriptions/admin/list` | admin | Admin list — legacy alias of `/admin/subscriptions` (ADMIN_EMAILS allowlist or DB isAdmin) |
 | PATCH | `/subscriptions/admin/:id` | admin | Approve (+30 days) / reject |
 
 Error contract: `{ success:false, status, message, errors?|details? }` — validation 400, malformed/oversized JSON body 400/413, duplicate 409, unauthenticated 401, forbidden 403, not found 404.

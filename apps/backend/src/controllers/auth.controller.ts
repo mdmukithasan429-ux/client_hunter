@@ -41,13 +41,16 @@ function issueToken(user: { id: string; email: string; plan: string; subStatus: 
   });
 }
 
-function publicUser(user: { id: string; email: string; plan: string; subStatus: string }) {
+function publicUser(user: { id: string; email: string; plan: string; subStatus: string; isAdmin?: boolean }) {
   return {
     id: user.id,
     email: user.email,
     plan: user.plan,
     subStatus: user.subStatus,
-    isAdmin: env.ADMIN_EMAILS.length === 0 || env.ADMIN_EMAILS.includes(user.email.toLowerCase()),
+    isAdmin:
+      Boolean(user.isAdmin) ||
+      env.ADMIN_EMAILS.length === 0 ||
+      env.ADMIN_EMAILS.includes(user.email.toLowerCase()),
   };
 }
 
@@ -100,6 +103,10 @@ export class AuthController {
       const passwordMatches = await comparePassword(password, user.password);
       if (!passwordMatches) {
         throw AppError.unauthorized('Invalid email or password.');
+      }
+
+      if (user.disabled) {
+        throw AppError.forbidden('This account has been disabled. Contact support.');
       }
 
       const token = issueToken(user);

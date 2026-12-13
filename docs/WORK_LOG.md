@@ -157,19 +157,32 @@ Applied a new operator-provided env block to the gitignored `apps/backend/.env` 
 - Committed examples (`apps/backend/.env.example`, root `.env.example`) contain placeholders only; Redis comment now documents the `rediss://` TLS form.
 - ⚠️ DB passwords, Redis password, and Serper/Proxycurl/Apollo keys were pasted in chat — **rotate all of them** in their dashboards and update `.env`.
 
+## Phase 20 — Admin dashboard + complete CRM wiring (2026-12-13)
+
+Made Admin and CRM first-class, database-backed surfaces instead of browser-local state:
+
+- **Schema (PostgreSQL via `prisma db push`):** `Lead` gained CRM fields — `phone`, `location`, `industry`, `companySize`, `intentSignal`, `confidence`, `pipelineStage` (default `discovered`), `notes`, `saved` (+indexes); scan persistence now carries scraper enrichment into these columns instead of dropping it. `User` gained `isAdmin` and `disabled` flags.
+- **Lead CRM CRUD (`/leads`):** create/update schemas (`src/validations/crm.ts`) cover all CRM fields; manual creates are forced `UNVERIFIED` server-side (only the scan/verification pipeline may mark `VERIFIED`); regular users cannot set `verificationStatus` via PATCH. New `POST /leads/bulk` (delete/stage/save/unsave). Optional user auth scopes signed-in non-admins to their own leads on list/get/update/delete/bulk (404 on cross-user access, scoped fallback store); strict admins = DB `isAdmin` or `ADMIN_EMAILS` allowlist (dev fallback does **not** bypass ownership); anonymous SSR/script/mobile-demo callers keep legacy behaviour.
+- **Admin system (`/admin/*`, requireAuth+requireAdmin):** `GET /admin/stats` (users/leads/subscriptions/revenue counters), full user management (paginated search, create with bcrypt password, plan/credits syncing subscription state, admin/disable flags with self-guards, delete with cascade), paginated subscription oversight with requester info. Legacy `/users` router is now admin-guarded too (was fully open). Subscription approve/reject now returns **409** unless the request is `PENDING` (double-processing fixed).
+- **Frontend CRM:** pipeline stage, saved flag and notes persist to the database (optimistic UI with revert + toast on server error); Add Prospect POSTs to the API (browser-local fallback with an honest notice when signed out/offline); lead drawer gained a full **Edit** form and two-step **Delete**; bulk toolbar gained save-to-CRM and two-step bulk delete; "Sync to CRM" relabeled honestly to **Export CRM JSON**. Sample/local leads remain browser-only and are labeled as such.
+- **Frontend Admin tab:** new `?tab=admin` (hidden for non-admins, deep-link guarded) with stat cards, user table (plan/credits editing, admin/disable/delete with self-guards, pagination + search), create-user form, and subscription approvals with status filters. The duplicated approvals block was removed from the subscription panel.
+- **Integrations honesty:** fake Salesforce/HubSpot/Sheets/Apollo/PDL connect toggles removed — the hub now lists only what works (Generic CRM JSON export, server-side Serper) and states the rest are hidden until implemented end-to-end.
+- **Verification:** backend unit tests 20/20 (10 new CRM-schema tests), API probe 30/30, live E2E Phase A 22/22 (admin user lifecycle, disable/login, lead lifecycle, subscription 409 guards) and Phase B 14/14 under an `ADMIN_EMAILS`-locked restart (non-admin 403s, cross-user lead 404s, scoped empty list) — backend then restored to normal env. Web lint/typecheck/production build clean; mobile typecheck clean. Browser click-through was not possible this pass (paired browser offline); UI is verified via build, bundle and the HTTP E2E.
+
 ## Verification baseline (current)
 
 | Check | Result |
 | ----- | ------ |
 | Web lint + typecheck (Next ESLint) | ✅ clean |
-| Backend `tsc` + unit tests (`node:test`) | ✅ 10/10 |
+| Backend `tsc` + unit tests (`node:test`) | ✅ 20/20 |
 | Mobile `tsc` | ✅ clean |
 | Production build (Next.js, 13 app routes + custom 404) | ✅ |
 | `scripts/verify-full-stack.mjs` | ✅ 26/26 |
-| `scripts/probe-api.mjs` | ✅ 21/21 |
+| `scripts/probe-api.mjs` | ✅ 30/30 |
 | `scripts/test-auth.mjs` | ✅ 15/15 |
 | `scripts/create-premium-tester.mjs` | ✅ PRO/ACTIVE |
 | Live scan via new SERPER key + Upstash Redis/BullMQ (Phase 19) | ✅ 5 leads, ~6.3s, job 100% |
+| Admin + CRM live E2E (Phase 20, incl. ADMIN_EMAILS-locked ownership phase) | ✅ 22/22 + 14/14 |
 
 ## Known remaining items
 

@@ -1,7 +1,11 @@
 import type {
+  AdminStats,
+  AdminUser,
   AuthResponse,
   AuthUser,
   Lead,
+  PagedResult,
+  PipelineStage,
   SubscriptionPlan,
   SubscriptionRecord,
   SubscriptionStatus,
@@ -53,6 +57,40 @@ function errorMessage(payload: unknown, fallback: string): string {
 }
 
 type ApiInit = RequestInit & { timeoutMs?: number };
+
+async function apiFetchMeta<T>(path: string, init: ApiInit = {}): Promise<{ data: T; meta?: Record<string, unknown> }> {
+  const { timeoutMs = 15000, ...requestInit } = init;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...requestInit,
+      signal: controller.signal,
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...(requestInit.body ? { "Content-Type": "application/json" } : {}),
+        ...requestInit.headers,
+      },
+      cache: "no-store",
+    });
+  } catch (cause) {
+    const timedOut = cause instanceof DOMException && cause.name === "AbortError";
+    throw new ApiError(
+      timedOut ? "Request timed out. Please try again." : "Network unavailable. Is the API running on port 5001?",
+      0,
+      cause,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
+  if (!response.ok) {
+    throw new ApiError(errorMessage(payload, `Request failed (${response.status}).`), response.status, payload);
+  }
+  return { data: (payload?.data ?? payload) as T, meta: payload?.meta };
+}
 
 async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
   const { timeoutMs = 15000, ...requestInit } = init;
@@ -229,6 +267,122 @@ export const chatApi = {
       timeoutMs: 30000,
     });
     return data.reply ?? "";
+  },
+};
+
+export interface LeadInput {
+  name: string;
+  company: string;
+  jobTitle?: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  industry?: string;
+  companySize?: string;
+  intentSignal?: string;
+  confidence?: number;
+  pipelineStage?: PipelineStage;
+  notes?: string;
+  saved?: boolean;
+  sourcePlatform?: string;
+  linkedinUrl?: string;
+  domain?: string;
+}
+
+/** CRM lead CRUD + bulk operations (ownership-scoped server-side for signed-in users). */
+export const leadsApi = {
+  async create(input: LeadInput): Promise<Lead> {
+    return apiFetch<Lead>("/leads", { method: "POST", body: JSON.stringify(input) });
+  },
+  async update(id: string, patch: Partial<LeadInput>): Promise<Lead> {
+    return apiFetch<Lead>(`/leads/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+  },
+  async remove(id: string): Promise<void> {
+    await apiFetch(`/leads/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  async bulk(
+    ids: string[],
+    action: "delete" | "stage" | "save" | "unsave",
+    stage?: PipelineStage,
+  ): Promise<{ action: string; count: number; ids: string[] }> {
+    return apiFetch("/leads/bulk", {
+      method: "POST",
+      body: JSON.stringify({ ids, action, stage }),
+    });
+  },
+};
+
+export interface AdminUserListParams {
+  q?: string;
+  page?: number;
+  limit?: number;
+}
+
+/** Admin dashboard APIs (server enforces admin via ADMIN_EMAILS allowlist / DB isAdmin flag). */
+export const adminApi = {
+  async stats(): Promise<AdminStats> {
+    return apiFetch<AdminStats>("/admin/stats");
+  },
+  async users(params: AdminUserListParams = {}): Promise<PagedResult<AdminUser>> {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("limit", String(params.limit ?? 15));
+    const { data, meta } = await apiFetchMeta<AdminUser[]>(`/admin/users?${qs.toString()}`);
+    return {
+      data: Array.isArray(data) ? data : [],
+      total: Number(meta?.total ?? 0),
+      page: Number(meta?.page ?? params.page ?? 1),
+      limit: Number(meta?.limit ?? params.limit ?? 15),
+      totalPages: Number(meta?.totalPages ?? 1),
+    };
+  },
+  async createUser(input: {
+    name?: string;
+    email: string;
+    password: string;
+    plan?: string;
+    credits?: number;
+    isAdmin?: boolean;
+  }): Promise<AdminUser> {
+    return apiFetch<AdminUser>("/admin/users", { method: "POST", body: JSON.stringify(input) });
+  },
+  async updateUser(
+    id: string,
+    patch: { name?: string; plan?: string; credits?: number; isAdmin?: boolean; disabled?: boolean },
+  ): Promise<AdminUser> {
+    return apiFetch<AdminUser>(`/admin/users/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+  },
+  async deleteUser(id: string): Promise<void> {
+    await apiFetch(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  async subscriptions(
+    params: { status?: string; page?: number; limit?: number } = {},
+  ): Promise<PagedResult<SubscriptionRecord>> {
+    const qs = new URLSearchParams();
+    if (params.status && params.status !== "ALL") qs.set("status", params.status);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("limit", String(params.limit ?? 15));
+    const { data, meta } = await apiFetchMeta<SubscriptionRecord[]>(`/admin/subscriptions?${qs.toString()}`);
+    return {
+      data: Array.isArray(data) ? data : [],
+      total: Number(meta?.total ?? 0),
+      page: Number(meta?.page ?? params.page ?? 1),
+      limit: Number(meta?.limit ?? params.limit ?? 15),
+      totalPages: Number(meta?.totalPages ?? 1),
+    };
+  },
+  async subscriptionAction(id: string, action: "approve" | "reject"): Promise<unknown> {
+    return apiFetch(`/admin/subscriptions/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action }),
+    });
   },
 };
 

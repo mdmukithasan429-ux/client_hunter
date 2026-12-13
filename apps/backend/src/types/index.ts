@@ -52,6 +52,16 @@ export const PaymentMethod = {
 
 export type PaymentMethod = typeof PaymentMethod[keyof typeof PaymentMethod];
 
+/** CRM pipeline stages stored on Lead.pipelineStage. */
+export const PipelineStage = {
+  DISCOVERED: 'discovered',
+  QUALIFIED: 'qualified',
+  CONTACTED: 'contacted',
+  WON: 'won',
+} as const;
+
+export type PipelineStage = typeof PipelineStage[keyof typeof PipelineStage];
+
 /** Authenticated principal attached to `req.user` by the auth middlewares. */
 export interface AuthUser {
   id: string;
@@ -60,7 +70,11 @@ export interface AuthUser {
   plan: string;
   subStatus: string;
   subExpiresAt?: Date | null;
+  /** Display admin flag (DB flag, ADMIN_EMAILS allowlist, or dev fallback). */
   isAdmin?: boolean;
+  /** Strict admin flag from DB/allowlist only (no dev fallback) — ownership bypass. */
+  isAdminDb?: boolean;
+  disabled?: boolean;
 }
 
 declare global {

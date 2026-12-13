@@ -19,7 +19,7 @@ Production web application for LeadPulse AI. For the full project history, see [
 | `/forgot-password` | `src/app/forgot-password/` | Request a password-reset link (generic success state, no account enumeration) |
 | `/reset-password?token=…` | `src/app/reset-password/` | Set a new password (8-char rule + confirmation), then sign in |
 | `/signup` | `src/app/signup/` | Registration form (8-char password rule, duplicate-email handling) |
-| `/dashboard?tab=discovery\|pipeline\|analytics\|subscription` | `src/app/dashboard/` | App workspace (SSR-initialized leads): scan with live SSE progress bar, search/filter/sort, grid-table (paginated 24-at-a-time + skeleton loading), lead drawer, AI pitch, add prospect, CRM sync (bulk + per-lead JSON payload), Nova AI chat widget (`components/nova-chat.tsx` → `POST /chat`), integrations, pipeline board, analytics, subscription checkout with admin approvals UI (lazy-loaded) |
+| `/dashboard?tab=discovery\|pipeline\|analytics\|subscription\|admin` | `src/app/dashboard/` | App workspace (SSR-initialized leads): scan with live SSE progress bar, search/filter/sort, grid-table (paginated 24-at-a-time + skeleton loading), lead drawer with **edit/delete**, AI pitch, add prospect (saved to DB), pipeline stage/saved/notes persisted to the CRM database, bulk save/delete + CRM JSON export, Nova AI chat widget (`components/nova-chat.tsx` → `POST /chat`), pipeline board, analytics, subscription checkout, and an **Admin tab** (`components/admin-panel.tsx`, admins only) with platform stats, user CRUD and subscription approvals. Unimplemented integrations (Salesforce/HubSpot/Sheets/provider connects) are hidden, not stubbed |
 | `/auth/success` | `src/app/auth/success/page.tsx` | OAuth landing: records session hint, redirects to `/dashboard` |
 | `/features`, `/platforms`, `/how-it-works` | `src/app/<route>/page.tsx` | Marketing detail pages (shared content in `src/lib/site-content.ts`) |
 | `/pricing` | `src/app/pricing/` | Public pricing (English, $0 Free / $9 PRO) + FAQ |
@@ -53,7 +53,9 @@ Typed browser client for the Express backend with credentials included (HTTP-onl
 - `fetchLeads(limit)` / `scanLeads(...)` — lead list + targeted scans (`POST /leads/scan`)
 - `subscriptionApi.status/request` — plan status/history and bKash/Nagad TrxID submission
 - `chatApi.send(message, history)` — Nova copilot (`POST /chat`); history excludes the in-flight message to avoid duplication
-- `subscriptionApi.adminList/adminAction` — admin approvals UI data (ADMIN_EMAILS-guarded backend)
+- `leadsApi.create/update/remove/bulk` — CRM persistence for stage, saved, notes, edits, bulk ops (optimistic UI with revert on server error; sample/local leads stay browser-only and say so)
+- `adminApi.stats/users/createUser/updateUser/deleteUser/subscriptions/subscriptionAction` — Admin dashboard data (admin-guarded backend)
+- `subscriptionApi.adminList/adminAction` — legacy admin approvals endpoints (superseded in the UI by `adminApi`)
 - `ApiError` with status + server message; `friendlyAuthError()` maps 401/409 to clear UI copy
 
 Dashboard data degrades gracefully: if the API is unreachable it falls back to sample workspace leads (`src/lib/sample-leads.ts`) and clearly labels the source.

@@ -11,6 +11,14 @@ import { NovaChat } from "@/components/nova-chat";
 
 // Subscription checkout is only needed on its tab — load it lazily to keep
 // the discovery bundle lean on first paint.
+const AdminPanel = dynamic(
+  () => import("@/components/admin-panel").then((mod) => mod.AdminPanel),
+  {
+    ssr: false,
+    loading: () => <div className="glass-panel h-80 animate-pulse" aria-busy="true" aria-label="Loading admin dashboard" />,
+  },
+);
+
 const SubscriptionPanel = dynamic(
   () => import("@/components/subscription-panel").then((mod) => mod.SubscriptionPanel),
   {
@@ -25,8 +33,10 @@ import {
   clearSessionHint,
   fetchLeads,
   hasSessionHint,
+  leadsApi,
   scanLeads,
 } from "@/lib/api";
+import type { LeadInput } from "@/lib/api";
 import {
   avatarColor,
   initials,
@@ -73,17 +83,9 @@ const PRESETS = [
 
 const PLATFORMS = ["LinkedIn", "Twitter / X", "Upwork", "Apollo", "Crunchbase", "Instagram", "Product Hunt / GitHub", "Custom Domain"];
 const INDUSTRIES = ["SaaS", "AI & ML", "Fintech", "E-Commerce", "Cybersecurity", "B2B SaaS", "Digital Agency"];
-const INTEGRATIONS = [
-  { id: "salesforce", name: "Salesforce CRM", desc: "Sync qualified leads as contacts and accounts." },
-  { id: "hubspot", name: "HubSpot CRM", desc: "Create contacts and deals from saved prospects." },
-  { id: "sheets", name: "Google Sheets", desc: "Append scans to a shared sheet for ops review." },
-  { id: "apollo", name: "Apollo.io", desc: "Enrich missing emails and sequences." },
-  { id: "pdl", name: "People Data Labs", desc: "Firmographic and technographic enrichment." },
-  { id: "serper", name: "Serper.dev", desc: "Live Google discovery for targeted scans." },
-];
 
 function isDashboardTab(value: string | null): value is DashboardTab {
-  return value === "discovery" || value === "pipeline" || value === "analytics" || value === "subscription";
+  return value === "discovery" || value === "pipeline" || value === "analytics" || value === "subscription" || value === "admin";
 }
 
 function matchesPreset(lead: Lead, preset: string): boolean {
@@ -201,7 +203,9 @@ export function DashboardClient({
   const [selectedVerifications, setSelectedVerifications] = useState<string[]>([]);
   const [phoneOnly, setPhoneOnly] = useState(false);
 
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [savedIds, setSavedIds] = useState<Set<string>>(
+    () => new Set((initialLeads ?? []).filter((lead) => lead.saved).map((lead) => lead.id)),
+  );
   const [stageOverrides, setStageOverrides] = useState<Record<string, PipelineStage>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [hydrated, setHydrated] = useState(false);
@@ -211,8 +215,14 @@ export function DashboardClient({
   const [pitchChannel, setPitchChannel] = useState<PitchChannel>("email");
   const [offering, setOffering] = useState("");
   const [showAddLead, setShowAddLead] = useState(false);
+  const [addingLead, setAddingLead] = useState(false);
+  const [editingLead, setEditingLead] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
+  const [confirmDeleteLead, setConfirmDeleteLead] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [editFields, setEditFields] = useState<LeadInput & { name: string; company: string }>({ name: "", company: "" });
   const [showIntegrations, setShowIntegrations] = useState(false);
-  const [connections, setConnections] = useState<Record<string, boolean>>({ salesforce: true });
   const [dragLeadId, setDragLeadId] = useState<string | null>(null);
 
   const [scanPlatform, setScanPlatform] = useState("linkedin");
@@ -232,9 +242,25 @@ export function DashboardClient({
     toastTimer.current = window.setTimeout(() => setToasts([]), 3600);
   }, []);
 
+  function unionDbSaved(list: Lead[]) {
+    const fromDb = list.filter((lead) => lead.saved).map((lead) => lead.id);
+    if (fromDb.length === 0) return;
+    setSavedIds((current) => {
+      const next = new Set(current);
+      let changed = false;
+      for (const id of fromDb) {
+        if (!next.has(id)) {
+          next.add(id);
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }
+
   useEffect(() => {
     // SSR already delivered live API data — skip the duplicate client fetch.
-    if (initialSource === "api") return;
+    if (initialSource === "api") return; // SSR saved flags seeded in useState above
     let cancelled = false;
     void (async () => {
       try {
@@ -242,6 +268,7 @@ export function DashboardClient({
         if (!cancelled && result.leads.length > 0) {
           setLeads(result.leads);
           setSource("api");
+          unionDbSaved(result.leads);
         }
       } catch {
         if (!cancelled) {
@@ -262,7 +289,7 @@ export function DashboardClient({
       const saved = JSON.parse(window.localStorage.getItem("leadpulse_saved_ids") ?? "[]") as string[];
       /* One-time hydration from browser storage (external system) */
       /* eslint-disable react-hooks/set-state-in-effect */
-      setSavedIds(new Set(saved));
+      setSavedIds((current) => new Set([...current, ...saved]));
       setStageOverrides(
         JSON.parse(window.localStorage.getItem("leadpulse_stages") ?? "{}") as Record<string, PipelineStage>,
       );
@@ -307,6 +334,10 @@ export function DashboardClient({
   );
 
   function handleTab(tab: DashboardTab) {
+    if (tab === "admin" && !user?.isAdmin) {
+      notify("The Admin tab is only available to administrators.", "info");
+      return;
+    }
     if (tab === activeTab) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const commit = () => {
@@ -358,6 +389,13 @@ export function DashboardClient({
   if (prevFilterKey !== filterKey) {
     setPrevFilterKey(filterKey);
     setVisibleCount(24);
+  }
+
+  const [prevDrawerLeadId, setPrevDrawerLeadId] = useState<string | null>(null);
+  if (prevDrawerLeadId !== drawerLeadId) {
+    setPrevDrawerLeadId(drawerLeadId);
+    setEditingLead(false);
+    setConfirmDeleteLead(false);
   }
 
   // Press "/" anywhere (outside form fields) to jump to lead search.
@@ -419,6 +457,9 @@ export function DashboardClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leads, stageOverrides]);
 
+  // Deep-linked ?tab=admin for non-admins falls back to Discovery at render time.
+  const visibleTab: DashboardTab = activeTab === "admin" && user && !user.isAdmin ? "discovery" : activeTab;
+
   const savedCount = savedIds.size;
   const drawerLead = drawerLeadId ? leads.find((lead) => lead.id === drawerLeadId) ?? null : null;
   const pitchLead = pitchLeadId ? leads.find((lead) => lead.id === pitchLeadId) ?? null : null;
@@ -428,18 +469,169 @@ export function DashboardClient({
     setter(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
   }
 
+  function isDbLead(lead: Lead): boolean {
+    return source === "api" && !lead.id.startsWith("sample-") && !lead.id.startsWith("local_");
+  }
+
+  function patchLeadLocal(id: string, patch: Partial<Lead>) {
+    setLeads((current) => current.map((lead) => (lead.id === id ? { ...lead, ...patch } : lead)));
+  }
+
   function toggleSaved(id: string) {
+    const lead = leads.find((item) => item.id === id);
+    const nextSaved = !savedIds.has(id);
     setSavedIds((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+    if (lead) patchLeadLocal(id, { saved: nextSaved });
+    if (lead && isDbLead(lead)) {
+      void leadsApi.update(id, { saved: nextSaved }).catch(() => {
+        setSavedIds((current) => {
+          const next = new Set(current);
+          if (nextSaved) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+        patchLeadLocal(id, { saved: !nextSaved });
+        notify("Could not save to the server — reverted.", "error");
+      });
+    }
   }
 
   function setStage(id: string, stage: PipelineStage) {
+    const lead = leads.find((item) => item.id === id);
+    const prevStage = lead ? effectiveStage(lead) : stage;
     setStageOverrides((current) => ({ ...current, [id]: stage }));
+    if (lead) patchLeadLocal(id, { pipelineStage: stage });
     notify(`Lead moved to ${stageLabel(stage)}.`, "success");
+    if (lead && isDbLead(lead)) {
+      void leadsApi.update(id, { pipelineStage: stage }).catch(() => {
+        setStageOverrides((current) => ({ ...current, [id]: prevStage }));
+        patchLeadLocal(id, { pipelineStage: prevStage });
+        notify("Stage change could not be saved — reverted.", "error");
+      });
+    }
+  }
+
+  async function saveLeadNote(lead: Lead) {
+    const value = notes[lead.id] ?? "";
+    patchLeadLocal(lead.id, { notes: value });
+    if (!isDbLead(lead)) {
+      notify("Note kept in this browser for sample/local leads.", "info");
+      return;
+    }
+    setSavingNoteId(lead.id);
+    try {
+      await leadsApi.update(lead.id, { notes: value });
+      notify("Note saved to CRM.", "success");
+    } catch {
+      notify("Could not save note to the server.", "error");
+    } finally {
+      setSavingNoteId(null);
+    }
+  }
+
+  function startEdit(lead: Lead) {
+    setEditFields({
+      name: lead.name,
+      jobTitle: lead.jobTitle ?? "",
+      company: lead.company,
+      email: lead.email ?? "",
+      phone: lead.phone ?? "",
+      location: lead.location ?? "",
+      industry: lead.industry ?? "",
+      companySize: lead.companySize ?? "",
+      domain: lead.domain ?? "",
+      linkedinUrl: lead.linkedinUrl ?? "",
+      sourcePlatform: lead.sourcePlatform ?? "",
+      intentSignal: lead.intentSignal ?? "",
+    });
+    setConfirmDeleteLead(false);
+    setEditingLead(true);
+  }
+
+  async function saveEdit(lead: Lead) {
+    const snapshot: Lead = { ...lead };
+    const patch: Partial<Lead> = {
+      name: editFields.name.trim(),
+      jobTitle: editFields.jobTitle?.trim() || null,
+      company: editFields.company.trim(),
+      email: editFields.email?.trim() || null,
+      phone: editFields.phone?.trim() || null,
+      location: editFields.location?.trim() || null,
+      industry: editFields.industry?.trim() || null,
+      companySize: editFields.companySize?.trim() || null,
+      domain: editFields.domain?.trim() || null,
+      linkedinUrl: editFields.linkedinUrl?.trim() || null,
+      sourcePlatform: editFields.sourcePlatform?.trim() || null,
+      intentSignal: editFields.intentSignal?.trim() || null,
+    };
+    if (!patch.name || !patch.company) {
+      notify("Name and company are required.", "error");
+      return;
+    }
+    patchLeadLocal(lead.id, patch);
+    if (!isDbLead(lead)) {
+      setEditingLead(false);
+      notify("Changes kept in this browser for sample/local leads.", "info");
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const updated = await leadsApi.update(lead.id, {
+        name: patch.name,
+        jobTitle: patch.jobTitle ?? undefined,
+        company: patch.company,
+        email: patch.email ?? undefined,
+        phone: patch.phone ?? undefined,
+        location: patch.location ?? undefined,
+        industry: patch.industry ?? undefined,
+        companySize: patch.companySize ?? undefined,
+        domain: patch.domain ?? undefined,
+        linkedinUrl: patch.linkedinUrl ?? undefined,
+        sourcePlatform: patch.sourcePlatform ?? undefined,
+        intentSignal: patch.intentSignal ?? undefined,
+      });
+      patchLeadLocal(lead.id, updated);
+      setEditingLead(false);
+      notify("Lead updated in CRM.", "success");
+    } catch {
+      patchLeadLocal(lead.id, snapshot);
+      notify("Could not save lead changes — reverted.", "error");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function deleteLead(lead: Lead) {
+    const snapshot = leads;
+    setLeads((current) => current.filter((item) => item.id !== lead.id));
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      next.delete(lead.id);
+      return next;
+    });
+    setSavedIds((current) => {
+      const next = new Set(current);
+      next.delete(lead.id);
+      return next;
+    });
+    setDrawerLeadId(null);
+    setConfirmDeleteLead(false);
+    if (!isDbLead(lead)) {
+      notify(`${lead.name} removed.`, "success");
+      return;
+    }
+    try {
+      await leadsApi.remove(lead.id);
+      notify(`${lead.name} deleted from CRM.`, "success");
+    } catch {
+      setLeads(snapshot);
+      notify("Delete failed — lead restored.", "error");
+    }
   }
 
   function toggleSelected(id: string) {
@@ -506,13 +698,62 @@ export function DashboardClient({
     }
   }
 
-  function syncToCrm(syncLeads: Lead[], label: string) {
+  async function saveSelected() {
+    const ids = [...selectedIds];
+    setSavedIds((current) => new Set([...current, ...ids]));
+    setLeads((current) => current.map((lead) => (ids.includes(lead.id) ? { ...lead, saved: true } : lead)));
+    const dbIds = ids.filter((id) => {
+      const lead = leads.find((item) => item.id === id);
+      return Boolean(lead && isDbLead(lead));
+    });
+    if (dbIds.length > 0) {
+      try {
+        const result = await leadsApi.bulk(dbIds, "save");
+        notify(`${result.count} selected lead(s) saved to CRM.`, "success");
+      } catch {
+        notify("Selected leads saved in this browser; server save failed.", "error");
+      }
+    } else {
+      notify(`${ids.length} lead(s) saved in this browser.`, "success");
+    }
+  }
+
+  async function deleteSelected() {
+    const ids = [...selectedIds];
+    const snapshot = leads;
+    setLeads((current) => current.filter((lead) => !ids.includes(lead.id)));
+    setSelectedIds(new Set());
+    setSavedIds((current) => {
+      const next = new Set(current);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+    setConfirmBulkDelete(false);
+    const dbIds = ids.filter((id) => {
+      const lead = snapshot.find((item) => item.id === id);
+      return Boolean(lead && isDbLead(lead));
+    });
+    if (dbIds.length > 0) {
+      try {
+        const result = await leadsApi.bulk(dbIds, "delete");
+        notify(`${result.count} lead(s) deleted from CRM.`, "success");
+        return;
+      } catch {
+        setLeads(snapshot);
+        notify("Bulk delete failed — leads restored.", "error");
+        return;
+      }
+    }
+    notify(`${ids.length} lead(s) removed.`, "success");
+  }
+
+  function exportCrmJson(syncLeads: Lead[], label: string) {
     download(
       `leadpulse-crm-${Date.now()}.json`,
       JSON.stringify({ provider: "generic-crm", exportedAt: new Date().toISOString(), leads: syncLeads }, null, 2),
       "application/json",
     );
-    notify(`Synced ${syncLeads.length} lead(s) to CRM (${label}).`, "success");
+    notify(`CRM JSON exported (${syncLeads.length} lead(s), ${label}). Import this file into your CRM.`, "success");
   }
 
   function exportFiltered() {
@@ -526,34 +767,69 @@ export function DashboardClient({
     notify("Signed out of this workspace.", "info");
   }
 
-  function handleAddLead(event: FormEvent<HTMLFormElement>) {
+  async function handleAddLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (addingLead) return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
     const title = String(form.get("title") ?? "").trim();
     const company = String(form.get("company") ?? "").trim();
     if (!name || !title || !company) return;
     const email = String(form.get("email") ?? "").trim();
-    const lead: Lead = {
-      id: `local_${Date.now()}`,
+    const payload: LeadInput = {
       name,
       jobTitle: title,
       company,
-      email: email || null,
-      phone: String(form.get("phone") ?? "").trim() || null,
-      industry: String(form.get("industry") ?? "B2B") || null,
-      companySize: String(form.get("size") ?? "") || null,
+      email: email || undefined,
+      phone: String(form.get("phone") ?? "").trim() || undefined,
+      industry: String(form.get("industry") ?? "B2B") || undefined,
+      companySize: String(form.get("size") ?? "") || undefined,
       sourcePlatform: String(form.get("platform") ?? "Custom Domain") || "Custom Domain",
-      intentSignal: String(form.get("intent") ?? "").trim() || null,
-      verificationStatus: /.+@.+\..+/.test(email) ? "VERIFIED" : "UNVERIFIED",
-      confidence: 0.82 + Math.random() * 0.15,
+      intentSignal: String(form.get("intent") ?? "").trim() || undefined,
+      linkedinUrl: String(form.get("linkedin") ?? "").trim() || undefined,
       pipelineStage: "discovered",
-      createdAt: new Date().toISOString(),
     };
-    setLeads((current) => [lead, ...current]);
-    setShowAddLead(false);
-    event.currentTarget.reset();
-    notify(`${name} added and enriched locally.`, "success");
+
+    setAddingLead(true);
+    try {
+      if (user) {
+        try {
+          const created = await leadsApi.create(payload);
+          setLeads((current) => [created, ...current]);
+          setSource("api");
+          setShowAddLead(false);
+          event.currentTarget.reset();
+          notify(`${created.name} added to CRM (unverified — verification runs in the scan pipeline).`, "success");
+          return;
+        } catch {
+          // Fall through to the local fallback below with an honest notice.
+        }
+      }
+      const lead: Lead = {
+        id: `local_${Date.now()}`,
+        ...payload,
+        email: payload.email ?? null,
+        phone: payload.phone ?? null,
+        industry: payload.industry ?? null,
+        companySize: payload.companySize ?? null,
+        intentSignal: payload.intentSignal ?? null,
+        linkedinUrl: payload.linkedinUrl ?? null,
+        verificationStatus: "UNVERIFIED",
+        pipelineStage: "discovered",
+        createdAt: new Date().toISOString(),
+      };
+      setLeads((current) => [lead, ...current]);
+      setShowAddLead(false);
+      event.currentTarget.reset();
+      notify(
+        user
+          ? "Server save failed — prospect kept in this browser only."
+          : "Sign in to save prospects to the CRM database; kept in this browser for now.",
+        "info",
+      );
+    } finally {
+      setAddingLead(false);
+    }
   }
 
   const filterGroup = (
@@ -607,16 +883,16 @@ export function DashboardClient({
 
           <nav aria-label="Dashboard" className="order-3 w-full min-w-0 xl:order-none xl:w-auto" role="tablist">
             <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border p-1" style={{ borderColor: "var(--app-border)", background: "var(--app-card)" }}>
-              {TABS.map((tab) => (
+              {(user?.isAdmin ? [...TABS, { id: "admin" as DashboardTab, label: "Admin" }] : TABS).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === tab.id}
+                  aria-selected={visibleTab === tab.id}
                   aria-controls={`view-${tab.id}`}
                   onClick={() => handleTab(tab.id)}
                   className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
-                    activeTab === tab.id
+                    visibleTab === tab.id
                       ? "bg-gradient-to-br from-accent to-violet-600 text-white shadow-glow"
                       : "text-ink-secondary hover:text-ink-primary"
                   }`}
@@ -670,7 +946,7 @@ export function DashboardClient({
       <main id="main-content" className="dash-container py-5 sm:py-6">
         <h1 className="sr-only">LeadPulse AI Dashboard</h1>
         <div key={activeTab} className={leaving ? "animate-view-leave" : "animate-view-enter"}>
-          {activeTab === "discovery" && (
+          {visibleTab === "discovery" && (
             <section id="view-discovery" role="tabpanel" aria-labelledby="discovery-heading" className="space-y-4">
               <form id="scan-panel" onSubmit={runScan} className="glass-panel scroll-mt-28 p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -857,10 +1133,7 @@ export function DashboardClient({
                       <button
                         type="button"
                         className="btn-primary !px-3.5 !py-2 text-[13px]"
-                        onClick={() => {
-                          setSavedIds((current) => new Set([...current, ...selectedIds]));
-                          notify(`${selectedIds.size} leads saved to pipeline.`, "success");
-                        }}
+                        onClick={() => void saveSelected()}
                       >
                         Save Selected
                       </button>
@@ -874,11 +1147,25 @@ export function DashboardClient({
                       <button
                         type="button"
                         className="btn-secondary !px-3.5 !py-2 text-[13px]"
-                        onClick={() => syncToCrm(leads.filter((lead) => selectedIds.has(lead.id)), "bulk")}
+                        onClick={() => exportCrmJson(leads.filter((lead) => selectedIds.has(lead.id)), "bulk")}
                       >
-                        Sync to CRM
+                        Export CRM JSON
                       </button>
-                      <button type="button" className="text-sm font-bold text-ink-secondary hover:text-ink-primary" onClick={() => setSelectedIds(new Set())}>
+                      {confirmBulkDelete ? (
+                        <>
+                          <button type="button" className="btn-primary !px-3.5 !py-2 text-[13px]" onClick={() => void deleteSelected()}>
+                            Confirm Delete ({selectedIds.size})
+                          </button>
+                          <button type="button" className="btn-secondary !px-3.5 !py-2 text-[13px]" onClick={() => setConfirmBulkDelete(false)}>
+                            Keep Leads
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" className="btn-secondary !px-3.5 !py-2 text-[13px]" onClick={() => setConfirmBulkDelete(true)}>
+                          Delete Selected
+                        </button>
+                      )}
+                      <button type="button" className="text-sm font-bold text-ink-secondary hover:text-ink-primary" onClick={() => { setSelectedIds(new Set()); setConfirmBulkDelete(false); }}>
                         Clear
                       </button>
                     </div>
@@ -1074,7 +1361,7 @@ export function DashboardClient({
             </section>
           )}
 
-          {activeTab === "pipeline" && (
+          {visibleTab === "pipeline" && (
             <section id="view-pipeline" role="tabpanel" aria-labelledby="pipeline-heading">
               <div className="glass-panel p-6">
                 <SectionTitle hint="Drag cards between columns, or open a dossier to change stage. Saved leads are stored in this browser.">
@@ -1139,7 +1426,7 @@ export function DashboardClient({
             </section>
           )}
 
-          {activeTab === "analytics" && (
+          {visibleTab === "analytics" && (
             <section id="view-analytics" role="tabpanel" aria-labelledby="analytics-heading">
               <div className="glass-panel p-6">
                 <SectionTitle hint="Computed live from the current workspace leads.">
@@ -1198,9 +1485,15 @@ export function DashboardClient({
             </section>
           )}
 
-          {activeTab === "subscription" && (
+          {visibleTab === "subscription" && (
             <section id="view-subscription" role="tabpanel" aria-label="Subscription">
-              <SubscriptionPanel notify={notify} isAdmin={Boolean(user?.isAdmin)} />
+              <SubscriptionPanel notify={notify} />
+            </section>
+          )}
+
+          {visibleTab === "admin" && user?.isAdmin && (
+            <section id="view-admin" role="tabpanel" aria-label="Admin dashboard">
+              <AdminPanel notify={notify} currentUserEmail={user.email} />
             </section>
           )}
         </div>
@@ -1259,6 +1552,76 @@ export function DashboardClient({
                 </dl>
               </section>
 
+              {editingLead && (
+                <section>
+                  <h3 className="font-display text-base font-extrabold text-ink-primary">Edit lead</h3>
+                  <form
+                    className="mt-3 grid gap-4 sm:grid-cols-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void saveEdit(drawerLead);
+                    }}
+                  >
+                    <div>
+                      <label htmlFor="edit-name" className="field-label">Name *</label>
+                      <input id="edit-name" required value={editFields.name} onChange={(e) => setEditFields((c) => ({ ...c, name: e.target.value }))} className="field-input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-title" className="field-label">Job title</label>
+                      <input id="edit-title" value={editFields.jobTitle ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, jobTitle: e.target.value }))} className="field-input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-company" className="field-label">Company *</label>
+                      <input id="edit-company" required value={editFields.company} onChange={(e) => setEditFields((c) => ({ ...c, company: e.target.value }))} className="field-input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-email" className="field-label">Email</label>
+                      <input id="edit-email" type="email" value={editFields.email ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, email: e.target.value }))} className="field-input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-phone" className="field-label">Phone</label>
+                      <input id="edit-phone" value={editFields.phone ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, phone: e.target.value }))} className="field-input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-location" className="field-label">Location</label>
+                      <input id="edit-location" value={editFields.location ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, location: e.target.value }))} className="field-input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-industry" className="field-label">Industry</label>
+                      <select id="edit-industry" value={editFields.industry ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, industry: e.target.value }))} className="field-input">
+                        <option value="">—</option>
+                        {INDUSTRIES.map((industry) => <option key={industry}>{industry}</option>)}
+                        {editFields.industry && !INDUSTRIES.includes(editFields.industry) ? <option>{editFields.industry}</option> : null}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="edit-size" className="field-label">Company size</label>
+                      <select id="edit-size" value={editFields.companySize ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, companySize: e.target.value }))} className="field-input">
+                        <option value="">—</option>
+                        {["1-10", "11-50", "51-200", "201-500", "500+"].map((size) => <option key={size}>{size}</option>)}
+                        {editFields.companySize && !["1-10", "11-50", "51-200", "201-500", "500+"].includes(editFields.companySize) ? <option>{editFields.companySize}</option> : null}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="edit-domain" className="field-label">Domain</label>
+                      <input id="edit-domain" value={editFields.domain ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, domain: e.target.value }))} className="field-input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-linkedin" className="field-label">LinkedIn URL</label>
+                      <input id="edit-linkedin" value={editFields.linkedinUrl ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, linkedinUrl: e.target.value }))} className="field-input" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label htmlFor="edit-platform" className="field-label">Source platform</label>
+                      <input id="edit-platform" value={editFields.sourcePlatform ?? ""} onChange={(e) => setEditFields((c) => ({ ...c, sourcePlatform: e.target.value }))} className="field-input" />
+                    </div>
+                    <div className="sm:col-span-2 flex justify-end gap-2">
+                      <button type="button" className="btn-secondary !px-4 !py-2 text-sm" onClick={() => setEditingLead(false)}>Cancel</button>
+                      <button type="submit" disabled={savingEdit} className="btn-primary !px-4 !py-2 text-sm">{savingEdit ? "Saving…" : "Save Changes"}</button>
+                    </div>
+                  </form>
+                </section>
+              )}
+
               {drawerLead.intentSignal && (
                 <section className="rounded-2xl border border-accent/20 bg-accent-soft/50 p-4">
                   <h3 className="text-sm font-extrabold uppercase tracking-wide text-ink-muted">Intent signal</h3>
@@ -1271,11 +1634,24 @@ export function DashboardClient({
                 <textarea
                   id="lead-notes"
                   rows={4}
-                  value={notes[drawerLead.id] ?? ""}
+                  value={notes[drawerLead.id] ?? drawerLead.notes ?? ""}
                   onChange={(event) => setNotes((current) => ({ ...current, [drawerLead.id]: event.target.value }))}
                   placeholder="Context for outreach and qualification…"
                   className="field-input resize-y"
                 />
+                <div className="mt-2 flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={savingNoteId === drawerLead.id}
+                    onClick={() => void saveLeadNote(drawerLead)}
+                    className="btn-secondary !px-3.5 !py-2 text-[13px]"
+                  >
+                    {savingNoteId === drawerLead.id ? "Saving…" : "Save Note"}
+                  </button>
+                  <span className="text-xs text-ink-muted">
+                    {isDbLead(drawerLead) ? "Saved to the CRM database." : "Stored in this browser for sample/local leads."}
+                  </span>
+                </div>
               </section>
 
               <section>
@@ -1303,8 +1679,25 @@ export function DashboardClient({
               {drawerLead.email && (
                 <a href={`mailto:${drawerLead.email}`} className="btn-secondary col-span-2 sm:col-span-1">Compose Email</a>
               )}
-              <button type="button" onClick={() => syncToCrm([drawerLead], drawerLead.company)} className="btn-secondary col-span-2">
-                Sync to CRM
+              <button type="button" onClick={() => (editingLead ? setEditingLead(false) : startEdit(drawerLead))} className="btn-secondary col-span-2 sm:col-span-1">
+                {editingLead ? "Close Edit Form" : "Edit Lead"}
+              </button>
+              {confirmDeleteLead ? (
+                <>
+                  <button type="button" onClick={() => void deleteLead(drawerLead)} className="btn-primary col-span-2 sm:col-span-1">
+                    Confirm Delete
+                  </button>
+                  <button type="button" onClick={() => setConfirmDeleteLead(false)} className="btn-secondary col-span-2 sm:col-span-1">
+                    Keep Lead
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setConfirmDeleteLead(true)} className="btn-secondary col-span-2 sm:col-span-1">
+                  Delete Lead
+                </button>
+              )}
+              <button type="button" onClick={() => exportCrmJson([drawerLead], drawerLead.company)} className="btn-secondary col-span-2">
+                Export CRM JSON
               </button>
               <a
                 href={profileUrl(drawerLead)}
@@ -1420,14 +1813,18 @@ export function DashboardClient({
                   <option>LinkedIn</option><option>Twitter / X</option><option>Upwork</option><option>Apollo</option><option>Custom Domain</option>
                 </select>
               </div>
-              <div className="sm:col-span-2">
+              <div>
+                <label htmlFor="new-linkedin" className="field-label">LinkedIn URL</label>
+                <input id="new-linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/…" className="field-input" />
+              </div>
+              <div>
                 <label htmlFor="new-intent" className="field-label">Intent signal</label>
                 <input id="new-intent" name="intent" placeholder="Expanding sales pipeline tools in Q3; hiring SDRs" className="field-input" />
               </div>
             </div>
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button type="button" className="btn-secondary" onClick={() => setShowAddLead(false)}>Cancel</button>
-              <button type="submit" className="btn-primary">Add & Enrich</button>
+              <button type="submit" disabled={addingLead} className="btn-primary">{addingLead ? "Adding…" : "Add & Enrich"}</button>
             </div>
           </form>
         </div>
@@ -1440,34 +1837,35 @@ export function DashboardClient({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="integrations-title" className="font-display text-2xl font-black tracking-tight text-ink-primary">Integrations Hub</h2>
-                <p className="mt-1 text-sm text-ink-secondary">Connect data providers and CRMs. Preferences persist in this browser.</p>
+                <p className="mt-1 text-sm text-ink-secondary">Only capabilities that work end-to-end are shown. Unimplemented providers are hidden until ready.</p>
               </div>
               <button type="button" onClick={() => setShowIntegrations(false)} className="btn-secondary !px-3 !py-2" aria-label="Close">✕</button>
             </div>
             <ul className="mt-6 divide-y" aria-label="Available integrations">
-              {INTEGRATIONS.map((provider) => {
-                const connected = Boolean(connections[provider.id]);
-                return (
-                  <li key={provider.id} className="flex items-center gap-4 py-4" style={{ borderColor: "var(--app-border)" }}>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold text-ink-primary">{provider.name}</span>
-                      <span className="block text-sm text-ink-muted">{provider.desc}</span>
-                    </span>
-                    <button
-                      type="button"
-                      aria-pressed={connected}
-                      onClick={() => {
-                        setConnections((current) => ({ ...current, [provider.id]: !current[provider.id] }));
-                        notify(connected ? `${provider.name} disconnected.` : `${provider.name} connected.`, "info");
-                      }}
-                      className={connected ? "btn-primary !px-4 !py-2 text-[13px]" : "btn-secondary !px-4 !py-2 text-[13px]"}
-                    >
-                      {connected ? "Connected" : "Connect"}
-                    </button>
-                  </li>
-                );
-              })}
+              <li className="flex items-center gap-4 py-4" style={{ borderColor: "var(--app-border)" }}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold text-ink-primary">Generic CRM export (JSON)</span>
+                  <span className="block text-sm text-ink-muted">Download leads as import-ready JSON for any CRM. Use bulk-select in Discovery, or per-lead export in the dossier.</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => exportCrmJson(leads, "integrations hub")}
+                  className="btn-primary !px-4 !py-2 text-[13px]"
+                >
+                  Download JSON
+                </button>
+              </li>
+              <li className="flex items-center gap-4 py-4" style={{ borderColor: "var(--app-border)" }}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold text-ink-primary">Serper.dev discovery</span>
+                  <span className="block text-sm text-ink-muted">Live Google discovery powers Run Targeted Scan. Managed by the API server — nothing to connect here.</span>
+                </span>
+                <span className="chip !border-emerald-400/30 !bg-emerald-400/10 !text-emerald-400">Active via API</span>
+              </li>
             </ul>
+            <p className="mt-3 text-sm text-ink-muted">
+              Salesforce, HubSpot, Google Sheets and direct provider connects (Apollo / People Data Labs) are not implemented yet and are intentionally hidden until they work end-to-end.
+            </p>
             <div className="mt-2 flex justify-end">
               <button type="button" className="btn-secondary" onClick={() => setShowIntegrations(false)}>Done</button>
             </div>

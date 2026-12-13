@@ -7,13 +7,24 @@ import { AuthUser, SubStatus } from '../types';
 import { env } from '../config/env';
 
 
-function computeIsAdmin(email: string): boolean {
-  // Empty allowlist = dev fallback (any authenticated user is treated as admin).
-  return env.ADMIN_EMAILS.length === 0 || env.ADMIN_EMAILS.includes(email.toLowerCase());
+function computeIsAdmin(email: string, dbIsAdmin = false): boolean {
+  // Display flag: DB flag, allowlist, or dev fallback (empty allowlist =
+  // any authenticated user is treated as admin, local development only).
+  return (
+    dbIsAdmin ||
+    env.ADMIN_EMAILS.length === 0 ||
+    env.ADMIN_EMAILS.includes(email.toLowerCase())
+  );
 }
 
-function withAdmin<T extends AuthUser>(user: T): T {
-  return { ...user, isAdmin: computeIsAdmin(user.email) };
+/** Strict admin (DB flag or allowlist, never the dev fallback) — used for CRM ownership bypass. */
+export function isStrictAdmin(user: Pick<AuthUser, 'email' | 'isAdminDb'> | undefined): boolean {
+  if (!user) return false;
+  return Boolean(user.isAdminDb) || env.ADMIN_EMAILS.includes(user.email.toLowerCase());
+}
+
+function withAdmin<T extends AuthUser>(user: T, dbIsAdmin = false): T {
+  return { ...user, isAdmin: computeIsAdmin(user.email, dbIsAdmin), isAdminDb: dbIsAdmin || undefined };
 }
 
 const userSelect = {
@@ -23,6 +34,8 @@ const userSelect = {
   plan: true,
   subStatus: true,
   subExpiresAt: true,
+  isAdmin: true,
+  disabled: true,
 } as const;
 
 /**
@@ -36,14 +49,18 @@ async function resolveAuthUser(claims: AuthUser): Promise<AuthUser> {
       select: userSelect,
     });
     if (dbUser) {
-      return withAdmin({
-        id: dbUser.id,
-        email: dbUser.email,
-        name: dbUser.name,
-        plan: dbUser.plan,
-        subStatus: dbUser.subStatus,
-        subExpiresAt: dbUser.subExpiresAt,
-      });
+      return withAdmin(
+        {
+          id: dbUser.id,
+          email: dbUser.email,
+          name: dbUser.name,
+          plan: dbUser.plan,
+          subStatus: dbUser.subStatus,
+          subExpiresAt: dbUser.subExpiresAt,
+          disabled: dbUser.disabled,
+        },
+        dbUser.isAdmin,
+      );
     }
   } catch {
     // DB unreachable - keep the claims carried by the token.
@@ -65,14 +82,18 @@ export async function syncExpiredSubscription(user: AuthUser): Promise<AuthUser>
     });
 
     if (dbUser) {
-      current = {
-        id: dbUser.id,
-        email: dbUser.email,
-        name: dbUser.name,
-        plan: dbUser.plan,
-        subStatus: dbUser.subStatus,
-        subExpiresAt: dbUser.subExpiresAt,
-      };
+      current = withAdmin(
+        {
+          id: dbUser.id,
+          email: dbUser.email,
+          name: dbUser.name,
+          plan: dbUser.plan,
+          subStatus: dbUser.subStatus,
+          subExpiresAt: dbUser.subExpiresAt,
+          disabled: dbUser.disabled,
+        },
+        dbUser.isAdmin,
+      );
 
       if (
         dbUser.subStatus === SubStatus.ACTIVE &&
@@ -98,7 +119,47 @@ export async function syncExpiredSubscription(user: AuthUser): Promise<AuthUser>
     current = { ...current, subStatus: SubStatus.EXPIRED };
   }
 
-  return withAdmin(current);
+  return withAdmin(current, Boolean(current.isAdminDb));
+}
+
+/**
+ * Optional auth for CRM lead routes: attach `req.user` when a valid token is
+ * presented, otherwise continue anonymously (SSR/scripts/machine-key path).
+ * A valid token for a disabled account is rejected outright.
+ */
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = getTokenFromRequest(req);
+    if (!token) {
+      next();
+      return;
+    }
+    let payload;
+    try {
+      payload = verifyToken(token);
+    } catch {
+      next(); // Invalid token on an optional-auth route = anonymous, not an error.
+      return;
+    }
+    if (!payload?.sub || !payload?.email) {
+      next();
+      return;
+    }
+    const claims: AuthUser = {
+      id: payload.sub,
+      email: payload.email,
+      plan: payload.plan || 'FREE',
+      subStatus: payload.subStatus || SubStatus.EXPIRED,
+    };
+    req.user = await resolveAuthUser(claims);
+    if (req.user.disabled) {
+      next(AppError.forbidden('This account has been disabled. Contact support.'));
+      return;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
 }
 
 /** Require a valid bearer token or `token` cookie. Attaches `req.user`. */
@@ -131,6 +192,10 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     };
 
     req.user = await resolveAuthUser(claims);
+    if (req.user.disabled) {
+      next(AppError.forbidden('This account has been disabled. Contact support.'));
+      return;
+    }
     next();
   } catch (err) {
     next(err);

@@ -340,7 +340,9 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 | GET | `/leads?limit=&page=&q=` | List leads (DB or fallback store) |
 | POST | `/leads/scan` | Targeted multi-platform scan + enrichment |
 | GET | `/leads/stream` | SSE scan-progress stream |
-| CRUD | `/users` | User management |
+| CRUD | `/users` | User management (admin-only; requireAuth + requireAdmin) |
+| GET/PATCH/POST/DELETE | `/admin/stats`, `/admin/users`, `/admin/subscriptions` | Admin dashboard: platform counters, user CRUD (plan/credits/admin/disable), subscription oversight (admin-only) |
+| POST | `/leads/bulk` | Bulk CRM ops: delete / stage / save / unsave (ownership-scoped) |
 | POST | `/chat` | Nova AI assistant (Gemini, 20s timeout) |
 | POST | `/auth/register` | Sign up → FREE/EXPIRED + JWT cookie |
 | POST | `/auth/login` | Sign in → JWT cookie (plan/subStatus claims) |
@@ -353,7 +355,7 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 | GET | `/auth/me` | Current user |
 | POST | `/subscriptions/request` | Submit bKash/Nagad TrxID (PENDING) |
 | GET | `/subscriptions/status` | Plan, status, remaining days, history |
-| GET/PATCH | `/subscriptions/admin/*` | Admin list/approve/reject (ADMIN_EMAILS allowlist, in-dashboard admin UI) |
+| GET/PATCH | `/subscriptions/admin/*` | Admin list/approve/reject (ADMIN_EMAILS allowlist; processing a non-PENDING request returns 409) |
 
 ---
 

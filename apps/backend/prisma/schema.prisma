@@ -22,6 +22,8 @@ model User {
   name         String?
   password     String?
   credits      Int       @default(0)
+  isAdmin      Boolean   @default(false) @map("is_admin")
+  disabled     Boolean   @default(false)
   plan         String    @default("FREE")
   subStatus    String    @default("EXPIRED")
   subExpiresAt DateTime?
@@ -72,6 +74,16 @@ model Lead {
   sourcePlatform     String?  @map("source_platform")
   linkedinUrl        String?  @map("linkedin_url")
   domain             String?
+  // CRM enrichment + pipeline fields (persisted via scan and manual CRUD)
+  phone            String?
+  location         String?
+  industry         String?
+  companySize      String?  @map("company_size")
+  intentSignal     String?  @map("intent_signal")
+  confidence       Float?
+  pipelineStage    String   @default("discovered") @map("pipeline_stage")
+  notes            String?
+  saved            Boolean  @default(false)
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
@@ -81,5 +93,7 @@ model Lead {
   @@index([userId])
   @@index([company])
   @@index([verificationStatus])
+  @@index([pipelineStage])
+  @@index([saved])
   @@map("leads")
 }

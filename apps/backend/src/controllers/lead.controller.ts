@@ -7,39 +7,44 @@ const EmailVerificationStatus = {
   INVALID: 'INVALID',
 } as const;
 type EmailVerificationStatus = typeof EmailVerificationStatus[keyof typeof EmailVerificationStatus];
-const EmailVerificationStatusEnum = z.enum(['UNVERIFIED', 'VERIFIED', 'CATCH_ALL', 'INVALID']);
 import { prisma, isDbConnected } from '../config/db';
 import { ApiResponse } from '../utils/apiResponse';
 import { AppError } from '../utils/appError';
 import { leadQueue } from '../queues/leadQueue';
 import { scraperService } from '../services/scraper.service';
 import { loadLeadsFromDisk, saveLeadsToDisk } from '../utils/localStore';
+import { createLeadSchema, updateLeadSchema, bulkLeadSchema } from '../validations/crm';
+import { isStrictAdmin } from '../middleware/auth.middleware';
+import type { Lead } from '@prisma/client';
 
 // In-Memory Lead Store backed by disk persistence (server/data/leads.json)
 export const inMemoryLeadStore: any[] = loadLeadsFromDisk();
 
-const createLeadSchema = z.object({
-  userId: z.string().cuid('Invalid userId'),
-  name: z.string().min(1, 'Name is required').max(255),
-  jobTitle: z.string().max(255).optional(),
-  company: z.string().min(1, 'Company name is required').max(255),
-  email: z.string().email().optional(),
-  verificationStatus: EmailVerificationStatusEnum.optional(),
-  sourcePlatform: z.string().max(100).optional(),
-  linkedinUrl: z.string().url().max(500).optional().or(z.literal('')),
-  domain: z.string().max(255).optional(),
-});
+type LeadInput = z.infer<typeof updateLeadSchema>;
 
-const updateLeadSchema = z.object({
-  name: z.string().min(1).max(255).optional(),
-  jobTitle: z.string().max(255).optional(),
-  company: z.string().min(1).max(255).optional(),
-  email: z.string().email().optional(),
-  verificationStatus: EmailVerificationStatusEnum.optional(),
-  sourcePlatform: z.string().max(100).optional(),
-  linkedinUrl: z.string().url().max(500).optional().or(z.literal('')),
-  domain: z.string().max(255).optional(),
-});
+/** Drop empty-string/undefined optionals so Prisma receives clean partial data. */
+function cleanLeadData(data: LeadInput): Partial<Lead> & Record<string, unknown> {
+  const cleaned: Record<string, unknown> = { ...(data as Record<string, unknown>) };
+  for (const key of Object.keys(cleaned)) {
+    if (cleaned[key] === '' || cleaned[key] === undefined) delete cleaned[key];
+  }
+  return cleaned;
+}
+
+/**
+ * CRM ownership scope: a signed-in non-admin user only ever sees their own
+ * leads. Anonymous (SSR/scripts) and strict-admin callers keep legacy access.
+ */
+function scopedUserId(req: Request): string | null {
+  return req.user && !isStrictAdmin(req.user) ? req.user.id : null;
+}
+
+function assertLeadAccess(req: Request, lead: { userId?: string | null }): void {
+  const scope = scopedUserId(req);
+  if (scope && lead.userId && lead.userId !== scope) {
+    throw AppError.notFound('Lead not found');
+  }
+}
 
 export class LeadController {
   static async list(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -49,10 +54,13 @@ export class LeadController {
       const pageNumber = Math.max(1, parseInt(String(page), 10) || 1);
       const pageSize = Math.min(100, Math.max(1, parseInt(String(limit), 10) || 100));
       const skip = (pageNumber - 1) * pageSize;
+      const scopeId = scopedUserId(req);
 
       // ── Circuit Breaker: When DB is unreachable, immediately serve from local store (0ms delay) ──
       if (!isDbConnected) {
-        let filtered = [...inMemoryLeadStore];
+        let filtered = scopeId
+          ? inMemoryLeadStore.filter((l) => l.userId === scopeId)
+          : [...inMemoryLeadStore];
         if (q) {
           const queryStr = String(q).toLowerCase();
           filtered = filtered.filter(
@@ -90,8 +98,10 @@ export class LeadController {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const where: any = {};
 
-      const targetEmail = userEmail ? String(userEmail) : (userId && String(userId).includes('@') ? String(userId) : null);
-      if (targetEmail) {
+      const targetEmail = !scopeId && userEmail ? String(userEmail) : (!scopeId && userId && String(userId).includes('@') ? String(userId) : null);
+      if (scopeId) {
+        where.userId = scopeId;
+      } else if (targetEmail) {
         try {
           const u = await prisma.user.findUnique({ where: { email: targetEmail } });
           if (u) {
@@ -100,9 +110,12 @@ export class LeadController {
         } catch (lookupErr: any) {
           console.warn('[warn] User lookup by email failed; listing unfiltered leads:', lookupErr?.message);
         }
-      } else if (userId && String(userId).startsWith('c') && String(userId).length > 10) {
+      } else if (!scopeId && userId && String(userId).startsWith('c') && String(userId).length > 10) {
         where.userId = String(userId);
       }
+      const { pipelineStage, saved } = req.query;
+      if (pipelineStage) where.pipelineStage = String(pipelineStage);
+      if (saved === 'true' || saved === 'false') where.saved = saved === 'true';
       if (company) where.company = { contains: String(company), mode: 'insensitive' };
       if (verificationStatus) where.verificationStatus = String(verificationStatus);
 
@@ -119,7 +132,7 @@ export class LeadController {
 
       try {
         let total = await prisma.lead.count({ where });
-        if (total === 0 && where.userId) {
+        if (total === 0 && where.userId && !scopeId) {
           delete where.userId;
           total = await prisma.lead.count({ where });
         }
@@ -132,8 +145,9 @@ export class LeadController {
             orderBy: { createdAt: 'desc' },
           });
 
-          // Merge any newly scanned in-memory leads
-          const combined = [...inMemoryLeadStore.slice(0, 50), ...leads];
+          // Merge newly scanned in-memory leads (unscoped callers only —
+          // merging the global store would leak other users' leads).
+          const combined = scopeId ? leads : [...inMemoryLeadStore.slice(0, 50), ...leads];
           const seen = new Set<string>();
           const unique = combined.filter((l) => {
             const key = (l.linkedinUrl || l.name || '').toLowerCase();
@@ -158,8 +172,10 @@ export class LeadController {
         console.warn('[warn] DB query notice, serving from verified in-memory store:', dbErr.message);
       }
 
-      // Fallback to in-memory store
-      let filtered = [...inMemoryLeadStore];
+      // Fallback to in-memory store (scoped to the caller when signed in)
+      let filtered = scopeId
+        ? inMemoryLeadStore.filter((l) => l.userId === scopeId)
+        : [...inMemoryLeadStore];
       if (q) {
         const queryStr = String(q).toLowerCase();
         filtered = filtered.filter(
@@ -196,18 +212,20 @@ export class LeadController {
       if (!isDbConnected) {
         const lead = inMemoryLeadStore.find((l) => l.id === id);
         if (!lead) throw AppError.notFound(`Lead with ID ${id} not found`);
+        assertLeadAccess(req, lead);
         ApiResponse.success(res, { data: lead });
         return;
       }
 
       const lead = await prisma.lead.findUnique({
         where: { id },
-        include: { user: { select: { id: true, email: true, credits: true } } },
+        include: { user: { select: { id: true, email: true, name: true, credits: true } } },
       });
 
       if (!lead) {
         throw AppError.notFound(`Lead with ID ${id} not found`);
       }
+      assertLeadAccess(req, lead);
 
       ApiResponse.success(res, {
         message: 'Lead retrieved successfully',
@@ -221,11 +239,18 @@ export class LeadController {
   static async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const validated = createLeadSchema.parse(req.body);
+      const userId = req.user?.id ?? validated.userId;
+      if (!userId) {
+        throw AppError.badRequest('userId is required when creating a lead without an authenticated session.');
+      }
+      const { userId: _bodyUserId, verificationStatus: _ignored, ...rest } = validated;
+      // Manual leads start UNVERIFIED — only the verification pipeline may mark VERIFIED.
+      const data = { ...cleanLeadData(rest), userId, verificationStatus: 'UNVERIFIED' };
 
       if (!isDbConnected) {
         const newLead = {
           id: `lead_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-          ...validated,
+          ...data,
           createdAt: new Date().toISOString(),
         };
         inMemoryLeadStore.unshift(newLead);
@@ -235,7 +260,7 @@ export class LeadController {
       }
 
       const lead = await prisma.lead.create({
-        data: validated,
+        data: data as never,
       });
 
       ApiResponse.created(res, {
@@ -250,20 +275,31 @@ export class LeadController {
   static async update(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
-      const data = updateLeadSchema.parse(req.body);
+      const parsed = updateLeadSchema.parse(req.body);
+      const data = cleanLeadData(parsed);
+      delete data.userId; // ownership is immutable via PATCH
+      if (!isStrictAdmin(req.user)) delete data.verificationStatus;
+      if (Object.keys(data).length === 0) {
+        throw AppError.badRequest('No updatable fields provided.');
+      }
 
       if (!isDbConnected) {
         const idx = inMemoryLeadStore.findIndex((l) => l.id === id);
         if (idx === -1) throw AppError.notFound(`Lead with ID ${id} not found`);
+        assertLeadAccess(req, inMemoryLeadStore[idx]);
         inMemoryLeadStore[idx] = { ...inMemoryLeadStore[idx], ...data };
         saveLeadsToDisk(inMemoryLeadStore);
         ApiResponse.success(res, { message: 'Lead updated successfully', data: inMemoryLeadStore[idx] });
         return;
       }
 
+      const existing = await prisma.lead.findUnique({ where: { id } });
+      if (!existing) throw AppError.notFound(`Lead with ID ${id} not found`);
+      assertLeadAccess(req, existing);
+
       const lead = await prisma.lead.update({
         where: { id },
-        data,
+        data: data as never,
       });
 
       ApiResponse.success(res, {
@@ -278,18 +314,86 @@ export class LeadController {
   static async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
+      const removeFromMemory = () => {
+        const idx = inMemoryLeadStore.findIndex((l) => l.id === id);
+        if (idx !== -1) {
+          inMemoryLeadStore.splice(idx, 1);
+          saveLeadsToDisk(inMemoryLeadStore);
+        }
+      };
 
       if (!isDbConnected) {
         const idx = inMemoryLeadStore.findIndex((l) => l.id === id);
         if (idx === -1) throw AppError.notFound(`Lead with ID ${id} not found`);
-        inMemoryLeadStore.splice(idx, 1);
-        saveLeadsToDisk(inMemoryLeadStore);
+        assertLeadAccess(req, inMemoryLeadStore[idx]);
+        removeFromMemory();
         ApiResponse.noContent(res);
         return;
       }
 
+      const existing = await prisma.lead.findUnique({ where: { id } });
+      if (!existing) throw AppError.notFound(`Lead with ID ${id} not found`);
+      assertLeadAccess(req, existing);
       await prisma.lead.delete({ where: { id } });
+      removeFromMemory();
       ApiResponse.noContent(res);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** POST /leads/bulk — bulk delete / stage move / save for the CRM toolbar (ownership-scoped). */
+  static async bulk(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { ids, action, stage } = bulkLeadSchema.parse(req.body);
+      const scopeId = scopedUserId(req);
+      const uniqueIds = Array.from(new Set(ids));
+
+      if (!isDbConnected) {
+        const affectedIds: string[] = [];
+        for (const id of uniqueIds) {
+          const lead = inMemoryLeadStore.find((l) => l.id === id);
+          if (!lead) continue;
+          if (scopeId && lead.userId && lead.userId !== scopeId) continue;
+          if (action === 'delete') {
+            inMemoryLeadStore.splice(inMemoryLeadStore.indexOf(lead), 1);
+          } else if (action === 'stage') {
+            lead.pipelineStage = stage;
+          } else {
+            lead.saved = action === 'save';
+          }
+          affectedIds.push(id);
+        }
+        saveLeadsToDisk(inMemoryLeadStore);
+        ApiResponse.success(res, {
+          message: `Bulk ${action} completed for ${affectedIds.length} lead(s).`,
+          data: { action, count: affectedIds.length, ids: affectedIds },
+        });
+        return;
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const where: any = { id: { in: uniqueIds } };
+      if (scopeId) where.userId = scopeId;
+      const rows = await prisma.lead.findMany({ where, select: { id: true } });
+      const affectedIds = rows.map((row) => row.id);
+
+      if (action === 'delete') {
+        await prisma.lead.deleteMany({ where });
+        for (let i = inMemoryLeadStore.length - 1; i >= 0; i -= 1) {
+          if (affectedIds.includes(inMemoryLeadStore[i].id)) inMemoryLeadStore.splice(i, 1);
+        }
+        saveLeadsToDisk(inMemoryLeadStore);
+      } else if (action === 'stage') {
+        await prisma.lead.updateMany({ where, data: { pipelineStage: stage } });
+      } else {
+        await prisma.lead.updateMany({ where, data: { saved: action === 'save' } });
+      }
+
+      ApiResponse.success(res, {
+        message: `Bulk ${action} completed for ${affectedIds.length} lead(s).`,
+        data: { action, count: affectedIds.length, ids: affectedIds },
+      });
     } catch (err) {
       next(err);
     }
@@ -427,6 +531,13 @@ export class LeadController {
                 domain: l.domain ?? undefined,
                 sourcePlatform: l.sourcePlatform || 'LinkedIn',
                 verificationStatus: (l.verificationStatus as EmailVerificationStatus) || 'VERIFIED',
+                phone: typeof (l as { phone?: unknown }).phone === 'string' ? (l as { phone?: string }).phone : undefined,
+                location: typeof (l as { location?: unknown }).location === 'string' ? (l as { location?: string }).location : undefined,
+                industry: typeof (l as { industry?: unknown }).industry === 'string' ? (l as { industry?: string }).industry : undefined,
+                companySize: typeof (l as { companySize?: unknown }).companySize === 'string' ? (l as { companySize?: string }).companySize : undefined,
+                intentSignal: typeof (l as { intentSignal?: unknown }).intentSignal === 'string' ? (l as { intentSignal?: string }).intentSignal : undefined,
+                confidence: typeof (l as { confidence?: unknown }).confidence === 'number' ? (l as { confidence?: number }).confidence : undefined,
+                pipelineStage: 'discovered',
               })),
             });
             console.log(`[ok] [LeadController] Successfully committed ${enriched.length} leads to database.`);

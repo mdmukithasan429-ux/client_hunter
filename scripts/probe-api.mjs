@@ -36,12 +36,12 @@ try {
   check('POST malformed JSON -> 4xx (no crash)', res.status >= 400 && res.status < 500, `got ${res.status}`);
 } catch (e) { check('POST malformed JSON -> 4xx (no crash)', false, e.message); }
 
-// Users CRUD validation
+// Users CRUD is admin-only (requireAuth + requireAdmin)
 r = await call('/users', { method: 'POST', body: JSON.stringify({}) });
-check('POST /users {} -> 4xx handled', r.status >= 400 && r.status < 500, `got ${r.status} ${r.text.slice(0, 100)}`);
+check('POST /users unauth -> 401', r.status === 401, `got ${r.status} ${r.text.slice(0, 100)}`);
 
 r = await call('/users/nonexistent-id');
-check('GET /users/:id missing -> 4xx handled', r.status >= 400 && r.status < 500, `got ${r.status} ${r.text.slice(0, 100)}`);
+check('GET /users/:id unauth -> 401', r.status === 401, `got ${r.status} ${r.text.slice(0, 100)}`);
 
 // Unknown route -> 404 JSON
 r = await call('/does-not-exist');
@@ -70,6 +70,36 @@ check('subscription bad method -> 400', r.status === 400, `got ${r.status} ${r.t
 
 r = await call('/subscriptions/admin/nonexistent', { method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'approve' }) });
 check('admin approve missing -> 404', r.status === 404, `got ${r.status} ${r.text.slice(0, 120)}`);
+
+// Admin dashboard APIs (probe user is admin via dev fallback when ADMIN_EMAILS unset)
+r = await call('/admin/stats');
+check('GET /admin/stats unauth -> 401', r.status === 401, `got ${r.status}`);
+
+r = await call('/admin/stats', { headers: { Authorization: `Bearer ${token}` } });
+check('GET /admin/stats auth -> 200 with counters', r.status === 200 && typeof r.json?.data?.users?.total === 'number' && typeof r.json?.data?.leads?.total === 'number', `got ${r.status} ${r.text.slice(0, 120)}`);
+
+r = await call('/admin/users?limit=2', { headers: { Authorization: `Bearer ${token}` } });
+check('GET /admin/users auth -> 200 paginated', r.status === 200 && Array.isArray(r.json?.data) && typeof r.json?.meta?.total === 'number', `got ${r.status} ${r.text.slice(0, 120)}`);
+
+// CRM lead CRUD (ownership-scoped to the bearer user; manual leads forced UNVERIFIED)
+r = await call('/leads', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ name: 'Probe Lead', company: 'ProbeCo', email: 'probe@probe.example', verificationStatus: 'VERIFIED', pipelineStage: 'qualified' }) });
+check('POST /leads manual create -> 201 forced UNVERIFIED', r.status === 201 && r.json?.data?.verificationStatus === 'UNVERIFIED' && r.json?.data?.pipelineStage === 'qualified', `got ${r.status} ${r.text.slice(0, 160)}`);
+const crmLeadId = r.json?.data?.id;
+
+r = await call(`/leads/${crmLeadId}`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ jobTitle: 'VP Sales', saved: true, notes: 'probe note', pipelineStage: 'contacted' }) });
+check('PATCH /leads/:id CRM fields persist', r.status === 200 && r.json?.data?.jobTitle === 'VP Sales' && r.json?.data?.saved === true && r.json?.data?.pipelineStage === 'contacted', `got ${r.status} ${r.text.slice(0, 160)}`);
+
+r = await call('/leads/bulk', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ ids: [crmLeadId], action: 'stage', stage: 'won' }) });
+check('POST /leads/bulk stage -> count 1', r.status === 200 && r.json?.data?.count === 1, `got ${r.status} ${r.text.slice(0, 160)}`);
+
+r = await call(`/leads/${crmLeadId}`, { headers: { Authorization: `Bearer ${token}` } });
+check('GET /leads/:id shows bulk stage won', r.status === 200 && r.json?.data?.pipelineStage === 'won', `got ${r.status} ${r.text.slice(0, 120)}`);
+
+r = await call(`/leads/${crmLeadId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+check('DELETE /leads/:id -> 204', r.status === 204, `got ${r.status}`);
+
+r = await call(`/leads/${crmLeadId}`, { headers: { Authorization: `Bearer ${token}` } });
+check('GET deleted lead -> 404', r.status === 404, `got ${r.status}`);
 
 // Chat route probe (may require body)
 r = await call('/chat', { method: 'POST', body: JSON.stringify({}) });

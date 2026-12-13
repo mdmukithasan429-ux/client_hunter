@@ -101,6 +101,11 @@ export class SubscriptionController {
       if (!subscription) {
         throw AppError.notFound(`Subscription with ID ${id} not found.`);
       }
+      if (subscription.status !== SubscriptionStatus.PENDING) {
+        throw AppError.conflict(
+          `Subscription is already ${subscription.status.toLowerCase()} and cannot be processed again.`
+        );
+      }
 
       if (action === 'approve') {
         const expiresAt = new Date(Date.now() + SUBSCRIPTION_DAYS * MS_PER_DAY);
@@ -157,7 +162,7 @@ export class SubscriptionController {
   static async adminList(_req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const subscriptions = await prisma.subscription.findMany({
-        include: { user: { select: { id: true, email: true } } },
+        include: { user: { select: { id: true, email: true, name: true, plan: true } } },
         orderBy: { createdAt: 'desc' },
       });
 

@@ -22,6 +22,9 @@ export interface Lead {
   intentCategory?: string | null;
   seniority?: string | null;
   pipelineStage?: string | null;
+  notes?: string | null;
+  saved?: boolean | null;
+  userId?: string | null;
   createdAt?: string | null;
 }
 
@@ -43,6 +46,7 @@ export interface AuthResponse {
 export interface SubscriptionRecord {
   id: string;
   userId: string;
+  user?: { id: string; email: string; name?: string | null; plan?: string } | null;
   plan: string;
   amount: number;
   paymentMethod: string;
@@ -61,6 +65,35 @@ export interface SubscriptionStatus {
   history: SubscriptionRecord[];
 }
 
-export type DashboardTab = "discovery" | "pipeline" | "analytics" | "subscription";
+export interface AdminUser {
+  id: string;
+  email: string;
+  name?: string | null;
+  credits: number;
+  plan: string;
+  subStatus: string;
+  subExpiresAt?: string | null;
+  isAdmin?: boolean;
+  disabled?: boolean;
+  createdAt?: string | null;
+  _count?: { leads?: number; subscriptions?: number };
+}
+
+export interface AdminStats {
+  dbConnected: boolean;
+  users: { total: number; active: number; admins: number; disabled: number; new7d: number };
+  leads: { total: number; verified: number; saved: number; new7d: number };
+  subscriptions: { pending: number; active: number; rejected: number; revenueBdt: number };
+}
+
+export interface PagedResult<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export type DashboardTab = "discovery" | "pipeline" | "analytics" | "subscription" | "admin";
 export type PaymentMethod = "bkash" | "nagad" | "gateway";
 export type SubscriptionPlan = "PRO" | "ENTERPRISE";
