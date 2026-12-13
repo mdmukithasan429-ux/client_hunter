@@ -30,15 +30,15 @@ export function GoogleButton({ mode }: { mode: "signin" | "signup" }) {
   }, []);
 
   function onGoogleClick() {
-    if (googleConfigured) {
-      // External OAuth endpoint on the API origin — full-page navigation is required.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.href = `${API_BASE_URL}/auth/google`;
+    if (googleConfigured === false) {
+      setNotice(
+        "Google sign-in isn't configured on this server yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the backend .env, then restart the API.",
+      );
       return;
     }
-    setNotice(
-      "Google sign-in isn't configured on this server yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the backend .env, then restart the API.",
-    );
+    // External OAuth endpoint on the API origin — full-page navigation is required.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = `${API_BASE_URL}/auth/google`;
   }
 
   function onAppleClick() {

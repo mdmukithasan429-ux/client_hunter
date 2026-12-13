@@ -19,7 +19,7 @@ const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days, matches JWT_EXPIRES_I
 
 const cookieOptions = {
   httpOnly: true,
-  sameSite: 'lax' as const,
+  sameSite: env.isProd ? ('none' as const) : ('lax' as const),
   secure: env.isProd,
   maxAge: COOKIE_MAX_AGE,
   path: '/',
@@ -27,10 +27,41 @@ const cookieOptions = {
 
 const clearCookieOptions = {
   httpOnly: true,
+  sameSite: env.isProd ? ('none' as const) : ('lax' as const),
+  secure: env.isProd,
+  path: '/',
+};
+
+const oauthStateCookieOptions = {
+  httpOnly: true,
   sameSite: 'lax' as const,
   secure: env.isProd,
   path: '/',
 };
+
+interface PendingOAuthSession {
+  user: ReturnType<typeof publicUser>;
+  token: string;
+  expiresAt: number;
+}
+
+const pendingOAuthCodes = new Map<string, PendingOAuthSession>();
+
+function createOAuthExchangeCode(user: ReturnType<typeof publicUser>, token: string): string {
+  const now = Date.now();
+  for (const [key, entry] of pendingOAuthCodes) {
+    if (entry.expiresAt <= now) pendingOAuthCodes.delete(key);
+  }
+  const code = crypto.randomBytes(24).toString('hex');
+  pendingOAuthCodes.set(code, { user, token, expiresAt: now + 2 * 60 * 1000 });
+  return code;
+}
+
+function getRequestOrigin(req: Request): string | undefined {
+  const host = req.get('host');
+  if (!host) return undefined;
+  return `${req.protocol}://${host}`;
+}
 
 function issueToken(user: { id: string; email: string; plan: string; subStatus: string }): string {
   return signToken({
@@ -49,7 +80,7 @@ function publicUser(user: { id: string; email: string; plan: string; subStatus: 
     subStatus: user.subStatus,
     isAdmin:
       Boolean(user.isAdmin) ||
-      env.ADMIN_EMAILS.length === 0 ||
+      (!env.isProd && env.ADMIN_EMAILS.length === 0) ||
       env.ADMIN_EMAILS.includes(user.email.toLowerCase()),
   };
 }
@@ -152,9 +183,11 @@ export class AuthController {
             passwordResetExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
           },
         });
-        console.log(
-          `[auth] Password reset requested for ${email}. Reset link (dev log): ${env.FRONTEND_URL}/reset-password?token=${rawToken}`,
-        );
+        if (env.isDev) {
+          console.log(
+            `[auth] Password reset requested for ${email}. Reset link (dev log): ${env.FRONTEND_URL}/reset-password?token=${rawToken}`,
+          );
+        }
       }
 
       ApiResponse.success(res, {
@@ -222,8 +255,13 @@ export class AuthController {
   }
 
   /** Start Google OAuth: redirect to Google consent with a CSRF state cookie. */
-  static async googleRedirect(_req: Request, res: Response): Promise<void> {
+  static async googleRedirect(req: Request, res: Response): Promise<void> {
     if (!isGoogleOAuthConfigured()) {
+      const frontend = env.FRONTEND_URL.replace(/\/$/, '');
+      if (req.accepts('html')) {
+        res.redirect(`${frontend}/signin?error=google_not_configured`);
+        return;
+      }
       res.status(503).json({
         success: false,
         status: 'error',
@@ -233,20 +271,17 @@ export class AuthController {
     }
     const state = crypto.randomBytes(24).toString('hex');
     res.cookie('google_oauth_state', state, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: env.isProd,
+      ...oauthStateCookieOptions,
       maxAge: 10 * 60 * 1000,
-      path: '/',
     });
-    res.redirect(buildGoogleAuthUrl(state));
+    res.redirect(buildGoogleAuthUrl(state, getRequestOrigin(req)));
   }
 
-  /** Google OAuth callback: exchange code, provision/find user, issue session cookie. */
+  /** Google OAuth callback: exchange code, provision/find user, issue session cookie + 1-time code. */
   static async googleCallback(req: Request, res: Response): Promise<void> {
     const frontend = env.FRONTEND_URL.replace(/\/$/, '');
     const fail = (reason: string) => {
-      res.clearCookie('google_oauth_state', clearCookieOptions);
+      res.clearCookie('google_oauth_state', oauthStateCookieOptions);
       res.redirect(`${frontend}/signin?error=${reason}`);
     };
 
@@ -265,8 +300,13 @@ export class AuthController {
     }
 
     try {
-      const accessToken = await exchangeCodeForAccessToken(code);
+      const requestOrigin = getRequestOrigin(req);
+      const accessToken = await exchangeCodeForAccessToken(code, requestOrigin);
       const profile = await fetchGoogleProfile(accessToken);
+      if (profile.email_verified === false) {
+        fail('google_unverified');
+        return;
+      }
       const email = profile.email.trim().toLowerCase();
 
       let user = await prisma.user.findUnique({ where: { email } });
@@ -282,14 +322,43 @@ export class AuthController {
         });
       }
 
+      if (user.disabled) {
+        fail('account_disabled');
+        return;
+      }
+
       const token = issueToken(user);
+      const sessionUser = publicUser(user);
+      const exchangeCode = createOAuthExchangeCode(sessionUser, token);
       res.cookie('token', token, cookieOptions);
-      res.clearCookie('google_oauth_state', clearCookieOptions);
-      // The Next.js success page records the session hint, then routes to the dashboard.
-      res.redirect(`${frontend}/auth/success`);
+      res.clearCookie('google_oauth_state', oauthStateCookieOptions);
+      // Pass a short-lived single-use exchange code so cross-origin SPAs can also store Bearer auth.
+      res.redirect(`${frontend}/auth/success?code=${encodeURIComponent(exchangeCode)}`);
     } catch (err) {
       console.error('[error] Google OAuth callback failed:', err);
       fail('google_failed');
+    }
+  }
+
+  /** Exchange a single-use Google OAuth redirect code for { user, token }. */
+  static async exchangeOAuthCode(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+      if (!code) {
+        throw AppError.badRequest('OAuth exchange code is required.');
+      }
+      const pending = pendingOAuthCodes.get(code);
+      pendingOAuthCodes.delete(code);
+      if (!pending || pending.expiresAt <= Date.now()) {
+        throw AppError.unauthorized('Google sign-in session expired. Please try again.');
+      }
+      res.cookie('token', pending.token, cookieOptions);
+      ApiResponse.success(res, {
+        message: 'Google sign-in completed successfully.',
+        data: { user: pending.user, token: pending.token },
+      });
+    } catch (err) {
+      next(err);
     }
   }
 

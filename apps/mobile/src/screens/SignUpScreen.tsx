@@ -23,8 +23,8 @@ export function SignUpScreen({ navigation }: any) {
       setError('পাসওয়ার্ড দুটি মিলছে না। Passwords do not match.');
       return;
     }
-    if (password.length < 6) {
-      setError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে। Password must be at least 6 characters.');
+    if (password.length < 8) {
+      setError('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে। Password must be at least 8 characters.');
       return;
     }
     setPending(true);
@@ -76,7 +76,7 @@ export function SignUpScreen({ navigation }: any) {
         label="পাসওয়ার্ড / Password"
         value={password}
         onChangeText={setPassword}
-        placeholder="At least 6 characters"
+        placeholder="At least 8 characters"
         secureTextEntry
         autoComplete="password"
         returnKeyType="next"

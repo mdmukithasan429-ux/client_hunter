@@ -4,6 +4,7 @@ import { FeatureIcon } from "@/components/brand-icon";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { sampleLeads } from "@/lib/sample-leads";
 import { FEATURES, PLATFORMS, STEPS } from "@/lib/site-content";
 import { initials, leadScore, verificationLabel } from "@/lib/lead-utils";
@@ -85,6 +86,7 @@ export default function HomePage() {
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </Link>
+              <ThemeToggle showLabel />
             </div>
 
             <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[15px] text-ink-muted">

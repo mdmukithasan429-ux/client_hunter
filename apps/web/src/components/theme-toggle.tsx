@@ -31,7 +31,7 @@ export function useIsLightTheme(): boolean {
   return theme === "light";
 }
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
+export function ThemeToggle({ className = "", showLabel = false }: { className?: string; showLabel?: boolean }) {
   const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
   const isLight = theme === "light";
 
@@ -48,8 +48,12 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
       aria-pressed={isLight}
       title="Toggle dark/light mode"
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border text-ink-secondary transition hover:border-brand-orange/50 hover:text-ink-primary ${className}`}
-      style={{ borderColor: "var(--app-border)", background: "var(--app-card)" }}
+      className={
+        showLabel
+          ? `btn-secondary !px-5 !py-3.5 !text-[15px] ${className}`
+          : `inline-flex h-10 w-10 items-center justify-center rounded-xl border text-ink-secondary transition hover:border-brand-orange/50 hover:text-ink-primary ${className}`
+      }
+      style={showLabel ? undefined : { borderColor: "var(--app-border)", background: "var(--app-card)" }}
     >
       {isLight ? (
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-[18px] w-[18px]">
@@ -61,6 +65,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
           <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
         </svg>
       )}
+      {showLabel && <span>{isLight ? "Dark Mode" : "Light Mode"}</span>}
     </button>
   );
 }

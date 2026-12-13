@@ -25,7 +25,7 @@ export class SubscriptionController {
   /** Submit a payment transaction for admin review. */
   static async request(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const { transactionId, paymentMethod, plan, amount } = subscriptionRequestSchema.parse(req.body);
+      const { transactionId, paymentMethod, plan } = subscriptionRequestSchema.parse(req.body);
       const userId = req.user!.id;
 
       const existing = await prisma.subscription.findUnique({ where: { transactionId } });
@@ -39,7 +39,7 @@ export class SubscriptionController {
         data: {
           userId,
           plan,
-          amount: amount ?? PLAN_AMOUNTS[plan],
+          amount: PLAN_AMOUNTS[plan],
           paymentMethod,
           transactionId,
           status: SubscriptionStatus.PENDING,

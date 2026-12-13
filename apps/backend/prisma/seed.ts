@@ -1,4 +1,10 @@
-import { PrismaClient, EmailVerificationStatus } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
+
+const EmailVerificationStatus = {
+  VERIFIED: 'VERIFIED',
+  CATCH_ALL: 'CATCH_ALL',
+  UNVERIFIED: 'UNVERIFIED',
+} as const;
 
 const prisma = new PrismaClient();
 

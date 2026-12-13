@@ -25,9 +25,13 @@ export function SignUpForm() {
       ? "Google sign-up isn't configured on this server yet. Use email below, or set GOOGLE_CLIENT_ID/SECRET in the backend .env."
       : oauthCode === "google_state"
         ? "Google sign-up session expired. Please try again."
-        : oauthCode === "google_failed"
-          ? "Google sign-up failed. Please try again or use email."
-          : "";
+        : oauthCode === "google_unverified"
+          ? "Your Google account email is not verified. Please verify it with Google or sign up with email."
+          : oauthCode === "account_disabled"
+            ? "This account has been disabled. Contact support."
+            : oauthCode === "google_failed"
+              ? "Google sign-up failed. Please try again or use email."
+              : "";
   const error = submitError || oauthError;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

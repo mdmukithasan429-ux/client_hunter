@@ -58,10 +58,23 @@ function errorMessage(payload: unknown, fallback: string): string {
 
 type ApiInit = RequestInit & { timeoutMs?: number };
 
+function getStoredBearerToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_HINT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { token?: unknown };
+    return typeof parsed?.token === "string" && parsed.token.trim() ? parsed.token.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function apiFetchMeta<T>(path: string, init: ApiInit = {}): Promise<{ data: T; meta?: Record<string, unknown> }> {
   const { timeoutMs = 15000, ...requestInit } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const bearerToken = getStoredBearerToken();
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -70,6 +83,7 @@ async function apiFetchMeta<T>(path: string, init: ApiInit = {}): Promise<{ data
       credentials: "include",
       headers: {
         Accept: "application/json",
+        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
         ...(requestInit.body ? { "Content-Type": "application/json" } : {}),
         ...requestInit.headers,
       },
@@ -96,6 +110,7 @@ async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
   const { timeoutMs = 15000, ...requestInit } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const bearerToken = getStoredBearerToken();
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -104,6 +119,7 @@ async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
       credentials: "include",
       headers: {
         Accept: "application/json",
+        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
         ...(requestInit.body ? { "Content-Type": "application/json" } : {}),
         ...requestInit.headers,
       },
@@ -185,6 +201,15 @@ export const authApi = {
 
   async me(): Promise<AuthUser> {
     return apiFetch<AuthUser>("/auth/me");
+  },
+
+  async exchangeOAuthCode(code: string): Promise<AuthResponse> {
+    const result = await apiFetch<AuthResponse>("/auth/google/exchange", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    });
+    saveSessionHint(result);
+    return result;
   },
 
   async logout(): Promise<void> {

@@ -3,6 +3,7 @@ import { env } from '../config/env';
 export interface GoogleProfile {
   sub: string;
   email: string;
+  email_verified?: boolean;
   name?: string;
   picture?: string;
 }
@@ -15,17 +16,16 @@ export function isGoogleOAuthConfigured(): boolean {
   return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 }
 
-export function getGoogleRedirectUri(): string {
-  return (
-    env.GOOGLE_REDIRECT_URI ||
-    `http://localhost:${env.PORT}${env.API_PREFIX}/auth/google/callback`
-  );
+export function getGoogleRedirectUri(requestOrigin?: string): string {
+  if (env.GOOGLE_REDIRECT_URI) return env.GOOGLE_REDIRECT_URI;
+  const origin = (requestOrigin || `http://localhost:${env.PORT}`).replace(/\/+$/, '');
+  return `${origin}${env.API_PREFIX}/auth/google/callback`;
 }
 
-export function buildGoogleAuthUrl(state: string): string {
+export function buildGoogleAuthUrl(state: string, requestOrigin?: string): string {
   const params = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
-    redirect_uri: getGoogleRedirectUri(),
+    redirect_uri: getGoogleRedirectUri(requestOrigin),
     response_type: 'code',
     scope: 'openid email profile',
     state,
@@ -45,12 +45,12 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 1000
   }
 }
 
-export async function exchangeCodeForAccessToken(code: string): Promise<string> {
+export async function exchangeCodeForAccessToken(code: string, requestOrigin?: string): Promise<string> {
   const body = new URLSearchParams({
     code,
     client_id: env.GOOGLE_CLIENT_ID,
     client_secret: env.GOOGLE_CLIENT_SECRET,
-    redirect_uri: getGoogleRedirectUri(),
+    redirect_uri: getGoogleRedirectUri(requestOrigin),
     grant_type: 'authorization_code',
   });
 

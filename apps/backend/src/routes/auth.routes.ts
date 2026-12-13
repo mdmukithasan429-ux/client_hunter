@@ -21,3 +21,4 @@ authRouter.get('/me', requireAuth, AuthController.me);
 authRouter.get('/providers', AuthController.providers);
 authRouter.get('/google', AuthController.googleRedirect);
 authRouter.get('/google/callback', AuthController.googleCallback);
+authRouter.post('/google/exchange', authAttemptLimiter, AuthController.exchangeOAuthCode);

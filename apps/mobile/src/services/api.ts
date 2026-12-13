@@ -96,7 +96,7 @@ async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<
     headers.Authorization = `Bearer ${token}`;
     // Cookies are not persisted by RN fetch, but sending the token as a cookie
     // keeps parity with the web backend where that header is honoured.
-    if (Platform.OS !== 'web') headers.Cookie = `leadpulse_token=${token}`;
+    if (Platform.OS !== 'web') headers.Cookie = `token=${token}`;
   }
 
   let response: Response;

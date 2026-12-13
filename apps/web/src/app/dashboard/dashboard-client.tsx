@@ -314,8 +314,19 @@ export function DashboardClient({
     let cancelled = false;
     authApi
       .me()
-      .then((me) => {
-        if (!cancelled) setUser(me);
+      .then(async (me) => {
+        if (cancelled) return;
+        setUser(me);
+        try {
+          const result = await fetchLeads(100);
+          if (!cancelled) {
+            setLeads(result.leads.length > 0 ? result.leads : sampleLeads);
+            setSource(result.leads.length > 0 ? "api" : "sample");
+            if (result.leads.length > 0) unionDbSaved(result.leads);
+          }
+        } catch {
+          // Keep existing leads if scoped refresh fails.
+        }
       })
       .catch((cause) => {
         if (cause instanceof ApiError && cause.status === 401) clearSessionHint();
@@ -925,9 +936,14 @@ export function DashboardClient({
                 </button>
               </span>
             ) : (
-              <Link href="/signin" className="btn-secondary !px-4 !py-2.5 text-[13px]">
-                Workspace Login
-              </Link>
+              <>
+                <Link href="/signin" className="btn-secondary !px-4 !py-2.5 text-[13px]">
+                  Sign In
+                </Link>
+                <Link href="/signup" className="btn-secondary !px-4 !py-2.5 text-[13px]">
+                  Sign Up
+                </Link>
+              </>
             )}
             <button type="button" onClick={() => setShowIntegrations(true)} className="btn-secondary hidden !px-4 !py-2.5 text-[13px] md:inline-flex">
               Integrations

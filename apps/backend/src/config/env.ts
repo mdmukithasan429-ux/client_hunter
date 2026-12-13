@@ -11,6 +11,20 @@ for (const req of requiredEnv) {
   }
 }
 
+const isProd = (process.env.NODE_ENV || 'development') === 'production';
+const rawJwtSecret = process.env.JWT_SECRET || '';
+if (isProd && (!rawJwtSecret || rawJwtSecret === 'dev-only-secret-change-me' || rawJwtSecret.length < 16)) {
+  console.warn('[SECURITY WARNING] JWT_SECRET is weak or unset in production. Set a strong 16+ char secret immediately.');
+}
+
+const frontendOrigin = (() => {
+  try {
+    return process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL).origin : '';
+  } catch {
+    return '';
+  }
+})();
+
 const defaultAllowedOrigins = [
   'http://localhost:3000',
   'http://127.0.0.1:3000',
@@ -18,6 +32,7 @@ const defaultAllowedOrigins = [
   'https://app.codernest.cloud',
   'https://codernest.cloud',
   'https://lead-collect-tool-mu.vercel.app',
+  ...(frontendOrigin ? [frontendOrigin] : []),
 ];
 
 const rawCors = process.env.CORS_ORIGIN || '';
@@ -33,7 +48,7 @@ export const env = {
   CORS_ORIGINS: Array.from(new Set([...defaultAllowedOrigins, ...configuredOrigins])),
   DATABASE_URL: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db',
   DIRECT_URL: process.env.DIRECT_URL || process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db',
-  JWT_SECRET: process.env.JWT_SECRET || 'dev-only-secret-change-me',
+  JWT_SECRET: rawJwtSecret || 'dev-only-secret-change-me',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   ADMIN_EMAILS: (process.env.ADMIN_EMAILS || '')
     .split(',')

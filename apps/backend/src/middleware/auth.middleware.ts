@@ -8,16 +8,15 @@ import { env } from '../config/env';
 
 
 function computeIsAdmin(email: string, dbIsAdmin = false): boolean {
-  // Display flag: DB flag, allowlist, or dev fallback (empty allowlist =
-  // any authenticated user is treated as admin, local development only).
+  // In production require DB flag or ADMIN_EMAILS; dev keeps empty-allowlist fallback.
   return (
-    dbIsAdmin ||
-    env.ADMIN_EMAILS.length === 0 ||
-    env.ADMIN_EMAILS.includes(email.toLowerCase())
+    Boolean(dbIsAdmin) ||
+    env.ADMIN_EMAILS.includes(email.toLowerCase()) ||
+    (!env.isProd && env.ADMIN_EMAILS.length === 0)
   );
 }
 
-/** Strict admin (DB flag or allowlist, never the dev fallback) — used for CRM ownership bypass. */
+/** Strict admin (DB flag or ADMIN_EMAILS allowlist). */
 export function isStrictAdmin(user: Pick<AuthUser, 'email' | 'isAdminDb'> | undefined): boolean {
   if (!user) return false;
   return Boolean(user.isAdminDb) || env.ADMIN_EMAILS.includes(user.email.toLowerCase());
@@ -205,9 +204,8 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
 let warnedAdminAllowAll = false;
 
 /**
- * Require an admin account (email allowlist via ADMIN_EMAILS).
- * If ADMIN_EMAILS is unset, any authenticated user passes (dev fallback) with
- * a one-time warning — set ADMIN_EMAILS in production to lock admin routes.
+ * Require an admin account (DB `isAdmin` flag or email in `ADMIN_EMAILS`).
+ * Empty allowlist fallback is restricted to non-production environments.
  */
 export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
   if (!req.user) {
@@ -215,21 +213,21 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction): 
     return;
   }
 
-  if (env.ADMIN_EMAILS.length === 0) {
+  if (isStrictAdmin(req.user)) {
+    next();
+    return;
+  }
+
+  if (!env.isProd && env.ADMIN_EMAILS.length === 0) {
     if (!warnedAdminAllowAll) {
       warnedAdminAllowAll = true;
-      console.warn('[admin-warning] ADMIN_EMAILS is not set; admin endpoints accept any authenticated user. Set ADMIN_EMAILS in production.');
+      console.warn('[admin-warning] ADMIN_EMAILS is not set; allowing admin endpoints in development only.');
     }
     next();
     return;
   }
 
-  if (!env.ADMIN_EMAILS.includes(req.user.email.toLowerCase())) {
-    next(AppError.forbidden('Admin access required.'));
-    return;
-  }
-
-  next();
+  next(AppError.forbidden('Admin access required.'));
 }
 
 /** Require an ACTIVE, non-expired subscription. Auto-downgrades stale rows. */

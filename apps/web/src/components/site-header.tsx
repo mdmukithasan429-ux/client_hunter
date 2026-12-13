@@ -52,7 +52,10 @@ export function SiteHeader() {
           <Link href="/signin" className="btn-secondary hidden !px-4 !py-2.5 sm:inline-flex">
             Sign In
           </Link>
-          <Link href="/signup" className="btn-primary hidden !px-4 !py-2.5 sm:inline-flex">
+          <Link href="/signup" className="btn-secondary hidden !px-4 !py-2.5 sm:inline-flex">
+            Sign Up
+          </Link>
+          <Link href="/dashboard" className="btn-primary hidden !px-4 !py-2.5 sm:inline-flex">
             Launch App
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="h-4 w-4">
               <line x1="5" y1="12" x2="19" y2="12" />
