@@ -5,7 +5,7 @@ import { ResetPasswordForm } from "./reset-form";
 
 export const metadata: Metadata = {
   title: "Reset Password",
-  description: "Set a new password for your LeadPulse AI workspace.",
+  description: "Set a new password for your ClientHunter AI workspace.",
   alternates: { canonical: "/reset-password" },
   robots: { index: false, follow: false },
 };

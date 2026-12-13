@@ -9,16 +9,16 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { FEATURES, PLATFORMS, STEPS } from "@/lib/site-content";
 
 export const metadata: Metadata = {
-  title: "LeadPulse AI — AI-Powered B2B Lead Generation Platform",
+  title: "ClientHunter AI — AI-Powered B2B Lead Generation Platform",
   description:
-    "LeadPulse AI discovers, enriches, and verifies your ideal B2B prospects in real time, then auto-generates hyper-personalized AI outreach.",
+    "ClientHunter AI discovers, enriches, and verifies your ideal B2B prospects in real time, then auto-generates hyper-personalized AI outreach.",
   alternates: { canonical: "/" },
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "LeadPulse AI",
+  name: "ClientHunter AI",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   description:
@@ -69,7 +69,7 @@ export default function HomePage() {
               </span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl animate-page-in text-lg leading-relaxed text-ink-secondary">
-              LeadPulse AI discovers, enriches, and verifies your ideal B2B prospects in real-time —
+              ClientHunter AI discovers, enriches, and verifies your ideal B2B prospects in real-time —
               then auto-generates hyper-personalized cold outreach that actually gets replies.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
@@ -184,7 +184,7 @@ export default function HomePage() {
                 Connected to every data source you need
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-[17px] leading-relaxed text-ink-secondary">
-                One platform to rule them all. Connect your preferred data providers and let LeadPulse AI orchestrate everything.
+                One platform to rule them all. Connect your preferred data providers and let ClientHunter AI orchestrate everything.
               </p>
             </Reveal>
             <Reveal delay={2}>

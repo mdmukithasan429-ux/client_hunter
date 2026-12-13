@@ -2,7 +2,7 @@
   "name": "leadpulse-ai-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "LeadPulse AI monorepo: Next.js web app + React Native (Expo) + TypeScript backend + Prisma/SQLite",
+  "description": "ClientHunter AI monorepo: Next.js web app + React Native (Expo) + TypeScript backend + Prisma/PostgreSQL",
   "workspaces": [
     "apps/*"
   ],

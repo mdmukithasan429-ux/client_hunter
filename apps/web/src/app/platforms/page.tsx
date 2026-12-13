@@ -6,7 +6,7 @@ import { PLATFORMS } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Platforms & Integrations",
-  description: "Connect LinkedIn, Apollo, People Data Labs, Hunter, Clearbit, ZoomInfo, Salesforce and HubSpot to LeadPulse AI.",
+  description: "Connect LinkedIn, Apollo, People Data Labs, Hunter, Clearbit, ZoomInfo, Salesforce and HubSpot to ClientHunter AI.",
   alternates: { canonical: "/platforms" },
   keywords: ["integrations", "LinkedIn API", "Apollo", "People Data Labs", "Salesforce CRM", "HubSpot"],
 };
@@ -27,7 +27,7 @@ export default function PlatformsPage() {
     <PageShell
       eyebrow="Platforms & Integrations"
       title="Connected to every data source you need"
-      description="One platform to rule them all. Connect your preferred data providers and let LeadPulse AI orchestrate enrichment, verification and outreach."
+      description="One platform to rule them all. Connect your preferred data providers and let ClientHunter AI orchestrate enrichment, verification and outreach."
     >
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {PLATFORMS.map(([name, color], index) => (

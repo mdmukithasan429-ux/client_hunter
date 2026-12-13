@@ -66,7 +66,7 @@ export function createApp(): Application {
   // Root Welcome Endpoint
   app.get('/', (_req: Request, res: Response) => {
     res.json({
-      name: 'LeadPulse AI API',
+      name: 'ClientHunter AI API',
       version: '1.0.0',
       status: 'online',
       documentation: `${env.API_PREFIX}/health`,

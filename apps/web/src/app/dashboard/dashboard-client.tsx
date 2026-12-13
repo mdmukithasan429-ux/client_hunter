@@ -137,7 +137,7 @@ function buildPitch(lead: Lead, channel: PitchChannel, offering: string): string
     return `Hi ${firstName} — I noticed ${company} is showing strong intent signals right now. Open to a short exchange on how teams use ${offer} without burning domains on bad data?`;
   }
   if (channel === "sms") {
-    return `Hi ${firstName}, this is LeadPulse AI. We help ${company} reach verified decision-makers faster. Worth a 10-min look this week?`;
+    return `Hi ${firstName}, this is ClientHunter AI. We help ${company} reach verified decision-makers faster. Worth a 10-min look this week?`;
   }
   return `Subject: Quick idea for ${company}\n\nHi ${firstName},\n\nWe noticed ${company} is showing strong buying signals — ${pain} Teams in your space usually value ${offer}, especially with triple-layer email verification before anything hits the CRM.\n\nWorth a brief call Thursday to compare notes?\n\nBest regards`;
 }
@@ -874,7 +874,7 @@ export function DashboardClient({
         }}
       >
         <div className="dash-container flex flex-wrap items-center gap-x-4 gap-y-3 py-2.5">
-          <Link href="/" aria-label="LeadPulse AI home" className="shrink-0 rounded-lg">
+          <Link href="/" aria-label="ClientHunter AI home" className="shrink-0 rounded-lg">
             <BrandMark />
           </Link>
 
@@ -956,7 +956,7 @@ export function DashboardClient({
       </header>
 
       <main id="main-content" className="dash-container py-5 sm:py-6">
-        <h1 className="sr-only">LeadPulse AI Dashboard</h1>
+        <h1 className="sr-only">ClientHunter AI Dashboard</h1>
         <div key={activeTab} className="animate-view-enter">
           {visibleTab === "discovery" && (
             <section id="view-discovery" role="tabpanel" aria-labelledby="discovery-heading" className="space-y-4">

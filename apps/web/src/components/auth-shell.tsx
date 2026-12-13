@@ -50,7 +50,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                 "radial-gradient(ellipse 70% 50% at 20% 0%, rgba(99,102,241,.35), transparent), radial-gradient(ellipse 60% 45% at 90% 100%, rgba(244,123,53,.22), transparent)",
             }}
           />
-          <Link href="/" className="relative w-fit rounded-lg" aria-label="LeadPulse AI home">
+          <Link href="/" className="relative w-fit rounded-lg" aria-label="ClientHunter AI home">
             <BrandLogo variant="navbar" theme="dark" animated={false} />
           </Link>
           <div className="relative mt-auto max-w-xl">
@@ -71,12 +71,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
               ))}
             </ul>
           </div>
-          <p className="relative mt-14 text-sm text-slate-400">© 2026 LeadPulse AI · Built for B2B growth teams</p>
+          <p className="relative mt-14 text-sm text-slate-400">© 2026 ClientHunter AI · Built for B2B growth teams</p>
         </aside>
 
         <main id="main-content" className="flex items-center justify-center px-5 py-14 sm:px-10">
           <div className="w-full max-w-[440px] animate-rise-in">
-            <Link href="/" className="mb-8 inline-flex rounded-lg lg:hidden" aria-label="LeadPulse AI home">
+            <Link href="/" className="mb-8 inline-flex rounded-lg lg:hidden" aria-label="ClientHunter AI home">
               <BrandMark />
             </Link>
             {children}

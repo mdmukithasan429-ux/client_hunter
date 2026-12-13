@@ -129,7 +129,7 @@ export function SignInForm() {
       <GoogleButton mode="signin" />
 
       <p className="mt-6 text-center text-sm text-ink-secondary">
-        New to LeadPulse?{" "}
+        New to ClientHunter?{" "}
         <Link href="/signup" className="font-bold text-ink-primary underline decoration-brand-orange decoration-2 underline-offset-4 transition hover:text-brand-orange">
           Create an account
         </Link>

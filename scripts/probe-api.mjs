@@ -136,7 +136,7 @@ check('POST /auth/google/exchange invalid code -> 401', r.status === 401, `got $
 try {
   const rootRes = await fetch(new URL('/', API).toString());
   const rootJson = await rootRes.json().catch(() => null);
-  check('GET / API info -> 200', rootRes.status === 200 && rootJson?.name === 'LeadPulse AI API', `got ${rootRes.status} ${JSON.stringify(rootJson).slice(0, 100)}`);
+  check('GET / API info -> 200', rootRes.status === 200 && rootJson?.name === 'ClientHunter AI API', `got ${rootRes.status} ${JSON.stringify(rootJson).slice(0, 100)}`);
 } catch (e) {
   check('GET / API info -> 200', false, e.message);
 }

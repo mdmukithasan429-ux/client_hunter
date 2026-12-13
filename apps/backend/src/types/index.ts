@@ -1,5 +1,5 @@
 /**
- * LeadPulse AI - Common Type Definitions & Enums
+ * ClientHunter AI - Common Type Definitions & Enums
  * Every "enum" is a TypeScript const object plus a matching union type, with
  * plain String Prisma columns (matching @default values) underneath — this
  * keeps the domain types identical across databases and serializes cleanly

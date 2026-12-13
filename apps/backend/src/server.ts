@@ -27,7 +27,7 @@ async function bootstrap() {
 
   const server = app.listen(env.PORT, () => {
     console.log('====================================================');
-    console.log(`LeadPulse AI Backend Server Running!`);
+    console.log(`ClientHunter AI Backend Server Running!`);
     console.log(`Environment: ${env.NODE_ENV}`);
     console.log(`API Base:    http://0.0.0.0:${env.PORT}${env.API_PREFIX}`);
     console.log(`Healthcheck: http://0.0.0.0:${env.PORT}${env.API_PREFIX}/health`);

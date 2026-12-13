@@ -22,23 +22,23 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://lead.codernest.clou
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "LeadPulse AI — AI-Powered B2B Lead Generation Platform",
-    template: "%s | LeadPulse AI",
+    default: "ClientHunter AI — AI-Powered B2B Lead Generation Platform",
+    template: "%s | ClientHunter AI",
   },
   description:
-    "LeadPulse AI discovers, enriches, and verifies your ideal B2B prospects in real time, then auto-generates hyper-personalized AI outreach.",
+    "ClientHunter AI discovers, enriches, and verifies your ideal B2B prospects in real time, then auto-generates hyper-personalized AI outreach.",
   keywords: ["B2B leads", "lead generation", "LinkedIn leads", "email verification", "AI outreach"],
   openGraph: {
     type: "website",
-    siteName: "LeadPulse AI",
-    title: "LeadPulse AI — AI-Powered B2B Lead Generation Platform",
+    siteName: "ClientHunter AI",
+    title: "ClientHunter AI — AI-Powered B2B Lead Generation Platform",
     description:
       "Discover, enrich, and verify ideal B2B prospects in real time, then launch hyper-personalized AI outreach.",
     url: siteUrl,
   },
   twitter: {
     card: "summary_large_image",
-    title: "LeadPulse AI — AI-Powered B2B Lead Generation Platform",
+    title: "ClientHunter AI — AI-Powered B2B Lead Generation Platform",
     description:
       "Discover, enrich, and verify ideal B2B prospects in real time, then launch hyper-personalized AI outreach.",
   },

@@ -5,7 +5,7 @@ import { Reveal } from "@/components/reveal";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "Start free with LeadPulse AI, upgrade to PRO for unlimited searches, triple-layer verification and AI outreach. Pay with bKash or Nagad.",
+  description: "Start free with ClientHunter AI, upgrade to PRO for unlimited searches, triple-layer verification and AI outreach. Pay with bKash or Nagad.",
   alternates: { canonical: "/pricing" },
   keywords: ["pricing", "free plan", "PRO subscription", "bKash", "Nagad"],
 };

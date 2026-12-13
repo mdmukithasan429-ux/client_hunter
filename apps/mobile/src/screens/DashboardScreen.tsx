@@ -47,7 +47,7 @@ export function DashboardScreen() {
       <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary} />}>
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.kicker}>LEADPULSE AI</Text>
+            <Text style={styles.kicker}>CLIENTHUNTER AI</Text>
             <Text style={styles.title}>Dashboard</Text>
             <Text style={styles.subtitle}>Monitor lead quality, pipeline activity, and API status.</Text>
           </View>

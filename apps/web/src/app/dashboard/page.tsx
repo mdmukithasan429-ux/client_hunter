@@ -10,7 +10,7 @@ import { env } from "../../../../backend/src/config/env";
 
 export const metadata: Metadata = {
   title: "Dashboard",
-  description: "Discover, verify, and manage B2B leads with LeadPulse AI.",
+  description: "Discover, verify, and manage B2B leads with ClientHunter AI.",
   alternates: { canonical: "/dashboard" },
   robots: { index: false, follow: false },
 };

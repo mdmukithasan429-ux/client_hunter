@@ -1,5 +1,5 @@
 /**
- * LeadPulse AI - Full-stack QA verification script.
+ * ClientHunter AI - Full-stack QA verification script.
  *
  * Run with: node scripts/verify-full-stack.mjs
  * Requires the Next.js web app (:3000) and backend API (:5001) to be running.

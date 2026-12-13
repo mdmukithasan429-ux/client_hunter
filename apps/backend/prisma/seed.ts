@@ -9,7 +9,7 @@ const EmailVerificationStatus = {
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Starting LeadPulse database seeding...');
+  console.log('🌱 Starting ClientHunter database seeding...');
 
   // 1. Create a demo user
   const user = await prisma.user.upsert({

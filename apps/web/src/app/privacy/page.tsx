@@ -3,7 +3,7 @@ import { PageShell } from "@/components/page-shell";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "How LeadPulse AI collects, uses, and protects workspace and lead data.",
+  description: "How ClientHunter AI collects, uses, and protects workspace and lead data.",
   alternates: { canonical: "/privacy" },
   keywords: ["privacy policy", "data protection"],
 };
@@ -18,7 +18,7 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <PageShell eyebrow="Legal" title="Privacy Policy" description="Last updated: December 2026. This page summarizes how LeadPulse AI handles data across the web app, mobile app and API.">
+    <PageShell eyebrow="Legal" title="Privacy Policy" description="Last updated: December 2026. This page summarizes how ClientHunter AI handles data across the web app, mobile app and API.">
       <div className="mx-auto max-w-3xl space-y-8 text-left">
         {SECTIONS.map(([title, body]) => (
           <section key={title}>

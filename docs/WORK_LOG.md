@@ -218,6 +218,17 @@ Used REA (reverse-engineering toolkit) to independently inventory the shipped AP
 - **Runtime capture** (REA-controlled headless Chrome, 390×844 mobile viewport, Evidence `ev_3f68d2d2…`, confidence *observed*): sign-in page loads and executes at mobile size; network bodies are not retained by default in this capture mode, so runtime URL evidence is bounded to the completed scenario.
 - **Fixes from the audit (documentation/probe coverage):** `POST /auth/google/exchange` and `GET /` (API info) were implemented (remote same-origin work) but missing from both README API tables — now documented in root + backend READMEs. Exchange behavior verified live: invalid code → 401 "session expired", missing code → 400, single-use with 2-minute TTL in code. Probe extended with exchange-invalid (401) and API-root (200) checks (**30 → 32**).
 
+## Phase 26 — Full rebrand: LeadPulse AI → ClientHunter AI (2026-12-13)
+
+Renamed the product display brand across the full codebase, following the supplied brand system (wordmark **Client** + orange **Hunter** + AI badge; auth tagline "Hunt Verified B2B Buyers on the Pulse"):
+
+- **Web:** wordmarks in `brand.tsx` (BrandMark) and all three `BrandLogo` variants (navbar/auth/footer) in `brand-icon.tsx`; every `LeadPulse AI` display string → `ClientHunter AI` across layout metadata (title/template/OG/Twitter/siteName), landing (hero, JSON-LD, platform copy), sign-in/sign-up/forgot/reset/pricing/platforms/how-it-works/privacy/terms/dashboard metadata, site header/footer, auth shell, dashboard (sr-only title, home aria-label, SMS pitch identity), and the sign-up prompt ("New to ClientHunter?").
+- **Mobile:** `app.json` display name → `ClientHunter AI` (slug kept), landing wordmark + sentence, auth-shell wordmark, dashboard `CLIENTHUNTER AI` kicker.
+- **Backend:** API root name → `ClientHunter AI API` (probe expectation updated), startup banner, type-definitions comment, seed log line, and synthesized scan-user email domain `@leadpulse.ai` → `@clienthunter.ai` (sync scan + worker).
+- **Docs/config:** root + backend/web/mobile READMEs (titles, intros, diagram label), root `package.json` description (also fixes its stale SQLite wording), `.env.example` header, QA script headers.
+- **Intentionally unchanged (compatibility, matching the supplied brand code):** `LeadPulseIcon`/`LeadPulseFeatureIcons` component identifiers, npm workspace package names (`@leadpulse/*`), storage keys (`leadpulse_auth`, `leadpulse_token`, `leadpulse_*`, `lp_theme`), the premium tester account email (`premium.tester@leadpulse.ai` — a DB identity, not display copy), Expo slug, Render service name `leadpulse-api`, Docker container name, deployed domains (`lead.codernest.cloud`), and historical WORK_LOG entries (this phase is the rename record).
+- **Verified live:** landing HTML title is `ClientHunter AI — AI-Powered B2B Lead Generation Platform` with zero `LeadPulse AI` display strings; backend root returns `ClientHunter AI API`; backend/web/mobile typechecks + web lint/build clean; probe 32/32, test-auth 15/15, verify-full-stack 26/26.
+
 ## Verification baseline (current)
 
 | Check | Result |

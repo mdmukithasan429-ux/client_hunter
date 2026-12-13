@@ -25,7 +25,7 @@ export default function HowItWorksPage() {
     <PageShell
       eyebrow="How It Works"
       title="From keyword to verified lead in 3 steps"
-      description="No scraping risk, no stale lists. LeadPulse orchestrates compliant providers, verification and scoring into one fast workflow."
+      description="No scraping risk, no stale lists. ClientHunter orchestrates compliant providers, verification and scoring into one fast workflow."
     >
       <div className="relative grid gap-10 text-center md:grid-cols-3">
         <div aria-hidden="true" className="absolute left-[16%] right-[16%] top-7 hidden h-px bg-gradient-to-r from-transparent via-accent to-transparent md:block" />

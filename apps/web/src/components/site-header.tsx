@@ -31,7 +31,7 @@ export function SiteHeader() {
       }}
     >
       <div className="shell-container flex h-[68px] items-center gap-4">
-        <Link href="/" aria-label="LeadPulse AI home" className="shrink-0 rounded-lg">
+        <Link href="/" aria-label="ClientHunter AI home" className="shrink-0 rounded-lg">
           <BrandMark />
         </Link>
 

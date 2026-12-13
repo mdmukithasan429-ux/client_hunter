@@ -1,8 +1,8 @@
-# LeadPulse AI — B2B Lead Intelligence Platform
+# ClientHunter AI — B2B Lead Intelligence Platform
 
 ![Next.js](https://img.shields.io/badge/Next.js-16.5-black?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19.1-61DAFB?logo=react) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript) ![Prisma](https://img.shields.io/badge/Prisma_PostgreSQL-5.22-2D3748?logo=prisma) ![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs)
 
-LeadPulse AI discovers, enriches, verifies, and helps you reach out to B2B prospects in real time. It is a **monorepo** with a Next.js web app, a React Native mobile app, and an Express/TypeScript API sharing one data layer.
+ClientHunter AI discovers, enriches, verifies, and helps you reach out to B2B prospects in real time. It is a **monorepo** with a Next.js web app, a React Native mobile app, and an Express/TypeScript API sharing one data layer.
 
 > **Repository:** [github.com/mdmukithasan429-ux/client_hunter](https://github.com/mdmukithasan429-ux/client_hunter) · **Maintainer:** [@rhasan2026g-cell](https://github.com/rhasan2026g-cell) (`rhasan2026g@gmail.com`)
 
@@ -106,7 +106,7 @@ flowchart LR
   ADMIN(("Admin"))
   SYS(("External Providers"))
 
-  subgraph UC["LeadPulse AI Platform"]
+  subgraph UC["ClientHunter AI Platform"]
     direction TB
     U1["Browse landing, features, pricing"]
     U2["Sign up / Sign in (email or Google)"]

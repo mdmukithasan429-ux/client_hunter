@@ -6,7 +6,7 @@ export function SiteFooter() {
     <footer className="border-t" style={{ borderColor: "var(--app-border)" }}>
       <div className="shell-container flex flex-col items-center justify-between gap-4 py-8 text-sm text-ink-muted md:flex-row">
         <BrandMark compact />
-        <p>© 2026 LeadPulse AI — Enterprise B2B Lead Intelligence · Built for B2B growth teams</p>
+        <p>© 2026 ClientHunter AI — Enterprise B2B Lead Intelligence · Built for B2B growth teams</p>
         <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-semibold">
           <Link href="/dashboard" className="transition hover:text-brand-orange">
             Dashboard

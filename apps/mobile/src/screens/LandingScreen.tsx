@@ -13,7 +13,7 @@ export function LandingScreen({ navigation }: any) {
           <View style={styles.brandRow}>
             <View style={styles.logo}><Ionicons name="flash" size={18} color="#fff" /></View>
             <View>
-              <Text style={styles.brand}>LeadPulse <Text style={{ color: colors.primary }}>AI</Text></Text>
+              <Text style={styles.brand}>ClientHunter <Text style={{ color: colors.primary }}>AI</Text></Text>
               <Text style={styles.brandSub}>B2B lead intelligence</Text>
             </View>
           </View>
@@ -26,7 +26,7 @@ export function LandingScreen({ navigation }: any) {
           <Pill label="React Native + TypeScript + Prisma/PostgreSQL" tone="primary" />
           <Text style={styles.title}>Find verified B2B leads.{"\n"}<Text style={styles.titleAccent}>Move faster with AI.</Text></Text>
           <Text style={styles.subtitle}>
-            LeadPulse AI helps teams discover prospects, verify contact data, and manage outreach from one clean workspace.
+            ClientHunter AI helps teams discover prospects, verify contact data, and manage outreach from one clean workspace.
           </Text>
           <View style={styles.heroActions}>
             <PrimaryButton label="Launch Dashboard" onPress={() => navigation.replace('Main')} style={{ flex: 1 }} />

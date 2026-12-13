@@ -191,7 +191,7 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
             update: {},
             create: {
               id: userId,
-              email: `${userId}@leadpulse.ai`,
+              email: `${userId}@clienthunter.ai`,
               credits: 100,
             },
           });

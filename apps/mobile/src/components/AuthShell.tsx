@@ -29,7 +29,7 @@ export function AuthShell({
               </View>
               <View>
                 <Text className="text-white text-[19px] font-extrabold">
-                  LeadPulse <Text className="text-brand-orange">AI</Text>
+                  ClientHunter <Text className="text-brand-orange">AI</Text>
                 </Text>
                 <Text className="text-slate-400 text-[12px]">B2B lead intelligence</Text>
               </View>

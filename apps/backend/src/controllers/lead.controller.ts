@@ -624,7 +624,7 @@ export class LeadController {
             const dbUser = await prisma.user.upsert({
               where: { id: payload.userId },
               update: {},
-              create: { id: payload.userId, email: `${payload.userId}@leadpulse.ai`, credits: 100 },
+              create: { id: payload.userId, email: `${payload.userId}@clienthunter.ai`, credits: 100 },
             });
             targetUserId = dbUser.id;
           }

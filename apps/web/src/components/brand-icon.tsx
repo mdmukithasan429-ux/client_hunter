@@ -5,7 +5,7 @@ import React from "react";
 export type IconVariant = "default" | "glass" | "gradient" | "mono" | "beacon";
 
 /**
- * Signature LeadPulse AI Brand Mark
+ * Signature ClientHunter AI Brand Mark
  * Engineered with geometric optical balance to scale from 16px favicons to 512px app icons.
  * Supports 5 brand-level finishes (`default`, `glass`, `gradient`, `mono`, `beacon`) and live SSE pulsing.
  */
@@ -178,7 +178,7 @@ export function LeadPulseIcon({
 
 /**
  * Stylish Brand-Level Feature & Product Icon Suite
- * Custom-crafted 24x24 / 32x32 duotone SVG icons matching LeadPulse AI's exact palette & geometry.
+ * Custom-crafted 24x24 / 32x32 duotone SVG icons matching ClientHunter AI's exact palette & geometry.
  */
 export const LeadPulseFeatureIcons = {
   RadarDiscovery: ({ className = "w-6 h-6" }: { className?: string }) => (
@@ -341,14 +341,14 @@ export function BrandLogo({
         <LeadPulseIcon size={60} variant={iconVariant} theme={theme} animated={animated} pulsing={pulsing} />
         <div className="flex items-center gap-2">
           <span className={`font-display text-2xl font-extrabold tracking-tight ${isLight ? "text-[#10243B]" : "text-[#FFF5E9]"}`}>
-            Lead<span className="text-[#F47B35]">Pulse</span>
+            Client<span className="text-[#F47B35]">Hunter</span>
           </span>
           <span className="rounded-md bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] px-2 py-0.5 text-xs font-extrabold tracking-wider text-white shadow-sm">
             AI
           </span>
         </div>
         <span className={`text-xs font-medium ${isLight ? "text-[#10243B]/65" : "text-slate-400"}`}>
-          Catch Verified B2B Buyers on the Pulse
+          Hunt Verified B2B Buyers on the Pulse
         </span>
       </div>
     );
@@ -362,7 +362,7 @@ export function BrandLogo({
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
               <span className={`font-display text-2xl font-extrabold tracking-tight ${isLight ? "text-[#10243B]" : "text-[#FFF5E9]"}`}>
-                Lead<span className="text-[#F47B35]">Pulse</span>
+                Client<span className="text-[#F47B35]">Hunter</span>
               </span>
               <span className="rounded-md bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] px-2 py-0.5 text-xs font-extrabold tracking-wider text-white shadow-sm">
                 AI
@@ -402,7 +402,7 @@ export function BrandLogo({
       </div>
       <div className="flex items-center gap-2">
         <span className={`font-display text-xl font-extrabold tracking-tight transition-colors ${isLight ? "text-[#10243B]" : "text-[#FFF5E9]"}`}>
-          Lead<span className="text-[#F47B35]">Pulse</span>
+          Client<span className="text-[#F47B35]">Hunter</span>
         </span>
         <span className="rounded-md bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] px-1.5 py-0.5 text-[11px] font-extrabold tracking-wider text-white shadow-sm">
           AI
