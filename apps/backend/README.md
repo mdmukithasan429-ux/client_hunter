@@ -7,7 +7,7 @@ REST API for LeadPulse AI: lead discovery/enrichment, user accounts, chat, and t
 - **Runtime:** Node.js (ESM-friendly CommonJS build via `tsc`), Express 4
 - **Language:** TypeScript (strict)
 - **ORM/DB:** Prisma 5 + SQLite (`DATABASE_URL="file:./dev.db"`)
-- **Auth:** bcryptjs password hashing + JWT (Bearer token or HTTP-only `token` cookie)
+- **Auth:** bcryptjs password hashing + JWT (Bearer token or HTTP-only `token` cookie), optional Google OAuth2 (`/auth/google`)
 - **Validation:** Zod schemas (`src/validations/`)
 - **Queue (optional):** BullMQ + Redis — disabled automatically when `REDIS_URL` is empty
 
@@ -43,6 +43,9 @@ Health check: `GET http://localhost:5001/api/v1/health`
 | `JWT_EXPIRES_IN`  | no       | Default `7d`                                      |
 | `ADMIN_EMAILS`    | prod     | Comma-separated admin allowlist for subscription approvals (unset = dev fallback) |
 | `REDIS_URL`       | no       | Empty = queue disabled, scans run synchronously   |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Google OAuth credentials (enables `/auth/google`) |
+| `GOOGLE_REDIRECT_URI` | no     | Explicit OAuth callback URL (default derived from `PORT`/`API_PREFIX`) |
+| `FRONTEND_URL`    | no       | Next.js origin the OAuth callback redirects to (default `http://localhost:3000`) |
 | `CORS_ORIGIN`     | no       | Extra allowed origins (comma-separated)           |
 | `SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, `APOLLO_API_KEY`, `PROXYCURL_API_KEY` | no | Live enrichment/search/chat providers |
 
@@ -101,5 +104,5 @@ src/
 ├── config/            env, db (Prisma singleton), redis (optional)
 ├── validations/       Zod schemas (auth, subscriptions)
 ├── types/             const-object enums + AuthUser + Express Request augmentation
-└── utils/             jwt, password, auth (token extraction), apiResponse, appError, localStore
+└── utils/             jwt, password, auth (token extraction), google (OAuth), apiResponse, appError, localStore
 ```

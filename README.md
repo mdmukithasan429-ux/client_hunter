@@ -23,8 +23,9 @@ apps/
 ├── web/               Next.js 16 + Tailwind CSS (port 3000)
 │   ├── src/app/
 │   │   ├── page.tsx            Landing (hero, preview, features, steps, platforms, CTA)
-│   │   ├── signin/ signup/     Auth forms (loading, inline errors, cookie session)
-│   │   ├── dashboard/          Discovery · Pipeline · Analytics · Subscription
+│   │   ├── signin/ signup/     Auth forms (loading, inline errors, Google OAuth, cookie session)
+│   │   ├── features/ platforms/ how-it-works/ pricing/ privacy/ terms/  Detail + legal pages
+│   │   ├── dashboard/          SSR leads · Discovery · Pipeline · Analytics · Subscription (admin UI)
 │   │   ├── layout.tsx          Fonts (next/font), metadata, theme init
 │   │   └── globals.css         Tailwind + design tokens (dark/light)
 │   ├── src/components/         Header/footer, theme toggle, reveal, auth shell, subscription
@@ -47,7 +48,7 @@ apps/
     ├── src/queues/    BullMQ (optional; needs Redis)
     └── data/leads.json  Disk fallback store when DB is unreachable
 
-scripts/               QA tooling (verify-full-stack, probe-api, test-auth)
+scripts/               QA tooling (verify-full-stack, probe-api, test-auth, create-premium-tester)
 qa-screenshots/        Visual QA captures (desktop/mobile/light/dark)
 ```
 

@@ -10,6 +10,7 @@ Mobile client for LeadPulse AI: landing, dashboard, leads, lead details, sign-in
 - **Styling:** NativeWind (`tailwind.config.js`, `metro.config.js` via `withNativeWind`, `global.css`)
 - **Fonts:** DM Sans via `@expo-google-fonts/dm-sans` (loaded in `App.tsx`, no flash of fallback)
 - **Session storage:** AsyncStorage (`src/services/storage.ts`)
+- **App icon:** signature LeadPulse mark (`assets/icon.png`, adaptive icon + splash in `app.json`)
 
 ## Screens & navigation
 
@@ -61,6 +62,7 @@ EXPO_PUBLIC_API_URL=http://192.168.1.10:5001/api/v1 npm run start
 
 ```
 App.tsx               font loading, providers, navigation container
+assets/icon.png       app/adaptive/splash icon (brand mark)
 index.ts              registerRootComponent
 src/
 ├── screens/          Landing, Dashboard, Leads, LeadDetail, SignIn, SignUp, Subscription, Settings

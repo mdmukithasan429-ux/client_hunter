@@ -20,7 +20,7 @@ Production web application for LeadPulse AI. This replaces the former static HTM
 | `/dashboard?tab=discovery\|pipeline\|analytics\|subscription` | `src/app/dashboard/` | App workspace (SSR-initialized leads): scan, search/filter/sort, grid-table (paginated 24-at-a-time + skeleton loading), lead drawer, AI pitch, add prospect, integrations, pipeline board, analytics, subscription checkout with admin approvals UI (lazy-loaded) |
 | `/auth/success` | `src/app/auth/success/page.tsx` | OAuth landing: records session hint, redirects to `/dashboard` |
 | `/features`, `/platforms`, `/how-it-works` | `src/app/<route>/page.tsx` | Marketing detail pages (shared content in `src/lib/site-content.ts`) |
-| `/pricing` | `src/app/pricing/` | Public pricing (Bengali plans) + FAQ |
+| `/pricing` | `src/app/pricing/` | Public pricing (English, $0 Free / $9 PRO) + FAQ |
 | `/privacy`, `/terms` | `src/app/<route>/page.tsx` | Legal pages |
 | *(404)* | `src/app/not-found.tsx` | Custom not-found page |
 
@@ -50,6 +50,7 @@ Typed browser client for the Express backend with credentials included (HTTP-onl
 - **Google sign-in:** "Continue with Google" buttons on `/signin` and `/signup` (`components/google-button.tsx`) check `GET /auth/providers`; with `GOOGLE_CLIENT_ID/SECRET` configured they redirect through `/auth/google` and return via `/auth/success`, otherwise they show an inline setup notice
 - `fetchLeads(limit)` / `scanLeads(...)` — lead list + targeted scans (`POST /leads/scan`)
 - `subscriptionApi.status/request` — plan status/history and bKash/Nagad TrxID submission
+- `subscriptionApi.adminList/adminAction` — admin approvals UI data (ADMIN_EMAILS-guarded backend)
 - `ApiError` with status + server message; `friendlyAuthError()` maps 401/409 to clear UI copy
 
 Dashboard data degrades gracefully: if the API is unreachable it falls back to sample workspace leads (`src/lib/sample-leads.ts`) and clearly labels the source.
@@ -68,19 +69,26 @@ src/
 │   ├── layout.tsx        fonts, metadata, theme init script
 │   ├── globals.css       Tailwind + design tokens + reveal styles
 │   ├── page.tsx          landing
-│   ├── signin/           page + client form
-│   ├── signup/           page + client form
-│   └── dashboard/        page (Suspense) + dashboard-client.tsx
+│   ├── signin/ signup/   page + client form (Suspense for useSearchParams)
+│   ├── auth/success/     OAuth landing page
+│   ├── features/ platforms/ how-it-works/ pricing/ privacy/ terms/
+│   ├── loading.tsx       route skeleton
+│   ├── not-found.tsx     custom 404
+│   └── dashboard/        SSR page + loading.tsx + dashboard-client.tsx
 ├── components/
-│   ├── brand.tsx, site-header.tsx, site-footer.tsx
+│   ├── brand-icon.tsx    LeadPulseIcon + feature icons + BrandLogo (signature brand mark)
+│   ├── brand.tsx         BrandMark (header/footer lockup)
+│   ├── site-header.tsx, site-footer.tsx, page-shell.tsx
 │   ├── theme-toggle.tsx (useSyncExternalStore on data-theme)
-│   ├── reveal.tsx
+│   ├── reveal.tsx        shared-observer scroll reveals
+│   ├── google-button.tsx OAuth entry button (providers-aware)
 │   ├── auth-shell.tsx
-│   └── subscription-panel.tsx
+│   └── subscription-panel.tsx  pricing, status, checkout, admin approvals
 └── lib/
     ├── api.ts            typed API client + session hint helpers
     ├── types.ts          Lead/AuthUser/Subscription types
-    ├── lead-utils.ts     scoring, stages, tags, CSV export
+    ├── lead-utils.ts     scoring, stages, tags, CSV export, profile URL normalization
+    ├── site-content.ts   shared features/steps/platforms content
     └── sample-leads.ts   offline fallback dataset
-public/favicon.svg
+public/favicon.svg   signature brand mark (matches LeadPulseIcon default variant)
 ```
