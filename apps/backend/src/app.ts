@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import { env } from './config/env';
+import { ensureDbConnected } from './config/db';
 import { requestLogger } from './middleware/requestLogger';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { errorHandler } from './middleware/errorHandler';
@@ -70,6 +71,12 @@ export function createApp(): Application {
       status: 'online',
       documentation: `${env.API_PREFIX}/health`,
     });
+  });
+
+  // Ensure PostgreSQL is connected (lazy serverless cold-start safe)
+  app.use(env.API_PREFIX, async (_req: Request, _res: Response, next) => {
+    await ensureDbConnected();
+    next();
   });
 
   // API Routes (e.g. /api/v1/...)

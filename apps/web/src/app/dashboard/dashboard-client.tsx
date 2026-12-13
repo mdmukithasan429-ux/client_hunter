@@ -27,7 +27,7 @@ const SubscriptionPanel = dynamic(
   },
 );
 import {
-  API_BASE_URL,
+  getApiBaseUrl,
   ApiError,
   authApi,
   clearSessionHint,
@@ -184,7 +184,7 @@ export function DashboardClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab");
+  const initialTab = searchParams?.get("tab") ?? null;
   const [activeTab, setActiveTab] = useState<DashboardTab>(isDashboardTab(initialTab) ? initialTab : "discovery");
   const [leaving, setLeaving] = useState(false);
   const switchTimer = useRef<number | null>(null);
@@ -667,7 +667,7 @@ export function DashboardClient({
     setScanMessage("Scanning multi-platform sources…");
     setScanProgress({ pct: 5, stage: "Connecting to live sources…" });
     try {
-      const source = new EventSource(`${API_BASE_URL}/leads/stream`, { withCredentials: true });
+      const source = new EventSource(`${getApiBaseUrl()}/leads/stream`, { withCredentials: true });
       eventSourceRef.current = source;
       source.addEventListener("progress", (event) => {
         try {

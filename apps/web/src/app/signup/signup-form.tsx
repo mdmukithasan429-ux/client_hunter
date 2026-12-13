@@ -19,7 +19,7 @@ export function SignUpForm() {
   const [pending, setPending] = useState(false);
 
   const searchParams = useSearchParams();
-  const oauthCode = searchParams.get("error");
+  const oauthCode = searchParams?.get("error");
   const oauthError =
     oauthCode === "google_not_configured"
       ? "Google sign-up isn't configured on this server yet. Use email below, or set GOOGLE_CLIENT_ID/SECRET in the backend .env."

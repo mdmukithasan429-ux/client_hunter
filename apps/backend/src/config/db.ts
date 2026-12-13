@@ -32,6 +32,27 @@ if (env.isDev) {
   global.prisma = prisma;
 }
 
+let connectPromise: Promise<boolean> | null = null;
+let lastAttemptMs = 0;
+
+/**
+ * Lazily ensure Prisma is connected (shared across concurrent requests in
+ * serverless runtimes, with a 10s cooldown between failed reconnect attempts).
+ */
+export async function ensureDbConnected(): Promise<boolean> {
+  if (isDbConnected) return true;
+  if (connectPromise) return connectPromise;
+  const now = Date.now();
+  if (lastAttemptMs > 0 && now - lastAttemptMs < 10_000) {
+    return false;
+  }
+  lastAttemptMs = now;
+  connectPromise = connectDB().finally(() => {
+    connectPromise = null;
+  });
+  return connectPromise;
+}
+
 export async function connectDB(): Promise<boolean> {
   try {
     await prisma.$connect();

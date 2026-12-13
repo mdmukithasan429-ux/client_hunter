@@ -18,7 +18,7 @@ export function SignInForm() {
   const [pending, setPending] = useState(false);
 
   const searchParams = useSearchParams();
-  const oauthCode = searchParams.get("error");
+  const oauthCode = searchParams?.get("error");
   const oauthError =
     oauthCode === "google_not_configured"
       ? "Google sign-in isn't configured on this server yet. Use email below, or set GOOGLE_CLIENT_ID/SECRET in the backend .env."
@@ -32,7 +32,7 @@ export function SignInForm() {
               ? "Google sign-in failed. Please try again or use email."
               : "";
   const error = submitError || oauthError;
-  const resetDone = searchParams.get("reset") === "1";
+  const resetDone = searchParams?.get("reset") === "1";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

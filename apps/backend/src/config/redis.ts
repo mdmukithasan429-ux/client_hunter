@@ -1,11 +1,13 @@
 import IORedis from 'ioredis';
 import { env } from './env';
 
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
 /**
  * Shared IORedis connection for BullMQ and general caching.
- * Redis is optional for local development.
+ * Disabled in serverless runtimes and when REDIS_URL is unset.
  */
-export const redisEnabled = Boolean(env.REDIS_URL);
+export const redisEnabled = !isServerless && Boolean(env.REDIS_URL);
 
 export const redisConnection = redisEnabled
   ? new IORedis(env.REDIS_URL, {

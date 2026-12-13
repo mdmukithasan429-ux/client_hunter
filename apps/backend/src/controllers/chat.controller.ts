@@ -70,7 +70,7 @@ export const chatController = {
       let responseText = result.response.text();
 
       // Check if the model output a JSON block for saving a lead
-      const jsonMatch = responseText.match(/{\s*"action"\s*:\s*"save_lead".*}/is);
+      const jsonMatch = responseText.match(/{\s*"action"\s*:\s*"save_lead"[\s\S]*}/i);
       if (jsonMatch) {
         try {
           const leadData = JSON.parse(jsonMatch[0]);

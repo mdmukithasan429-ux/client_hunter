@@ -12,15 +12,33 @@ import type {
   PaymentMethod,
 } from "./types";
 
-const DEFAULT_API_ORIGIN =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
-
 function normalizeBase(input: string): string {
   const trimmed = input.trim().replace(/\/+$/, "");
+  if (!trimmed || trimmed === "/api/v1") return "/api/v1";
   return trimmed.replace(/\/api\/v\d+$/i, "") + "/api/v1";
 }
 
-export const API_BASE_URL = normalizeBase(DEFAULT_API_ORIGIN);
+/**
+ * Resolve the API base URL dynamically at call time:
+ * - Uses NEXT_PUBLIC_API_URL when explicitly configured (e.g. external Render API).
+ * - Uses same-origin `/api/v1` in production browsers so Vercel deployments work out of the box.
+ * - Falls back to `http://localhost:5001/api/v1` for local development.
+ */
+export function getApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (configured) return normalizeBase(configured);
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return "/api/v1";
+    }
+  }
+  return "http://localhost:5001/api/v1";
+}
+
+export const API_BASE_URL = normalizeBase(
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1",
+);
 
 export const AUTH_HINT_KEY = "leadpulse_auth";
 
@@ -77,7 +95,7 @@ async function apiFetchMeta<T>(path: string, init: ApiInit = {}): Promise<{ data
   const bearerToken = getStoredBearerToken();
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
       ...requestInit,
       signal: controller.signal,
       credentials: "include",
@@ -113,7 +131,7 @@ async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
   const bearerToken = getStoredBearerToken();
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
       ...requestInit,
       signal: controller.signal,
       credentials: "include",

@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { VERIFIED_REAL_LINKEDIN_LEADS } from '../services/scraper.service';
 
-const DATA_DIR = path.resolve(__dirname, '../../data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'leadpulse-data')
+  : path.resolve(__dirname, '../../data');
 const DATA_FILE = path.join(DATA_DIR, 'leads.json');
 
 // Ensure data directory exists

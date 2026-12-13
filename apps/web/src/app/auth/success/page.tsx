@@ -10,7 +10,7 @@ function AuthSuccessInner() {
 
   useEffect(() => {
     let cancelled = false;
-    const code = searchParams.get("code")?.trim() || "";
+    const code = searchParams?.get("code")?.trim() || "";
 
     void (async () => {
       if (code) {

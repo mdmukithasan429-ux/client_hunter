@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_BASE_URL } from "@/lib/api";
+import { getApiBaseUrl } from "@/lib/api";
 import { AppleBrandLogo, GoogleBrandLogo } from "./brand-icon";
 
 /**
@@ -16,7 +16,7 @@ export function GoogleButton({ mode }: { mode: "signin" | "signup" }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_BASE_URL}/auth/providers`, { credentials: "include" })
+    fetch(`${getApiBaseUrl()}/auth/providers`, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (!cancelled) setGoogleConfigured(Boolean(json?.data?.google));
@@ -38,7 +38,7 @@ export function GoogleButton({ mode }: { mode: "signin" | "signup" }) {
     }
     // External OAuth endpoint on the API origin — full-page navigation is required.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = `${API_BASE_URL}/auth/google`;
+    window.location.href = `${getApiBaseUrl()}/auth/google`;
   }
 
   function onAppleClick() {
