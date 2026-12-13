@@ -56,6 +56,227 @@ qa-screenshots/        Visual QA captures (desktop/mobile/light/dark)
 
 ---
 
+## System diagrams
+
+> All diagrams below are [Mermaid](https://mermaid.js.org) and render natively on GitHub.
+
+### Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients["Clients"]
+    WEB["Next.js Web App<br/>apps/web :3000"]
+    MOB["React Native App<br/>apps/mobile (Expo)"]
+  end
+  subgraph API["Express + TypeScript API :5001"]
+    AUTH["Auth<br/>JWT cookie + Google OAuth"]
+    LEADS["Leads<br/>scan, stream, CRUD"]
+    SUBS["Subscriptions<br/>request, status, admin"]
+    CHAT["Nova Chat<br/>Gemini, 20s timeout"]
+  end
+  DB[("Prisma + SQLite<br/>dev.db")]
+  FALL["Fallback store<br/>in-memory + data/leads.json"]
+  REDIS[("Redis + BullMQ<br/>optional")]
+  PROV["External providers<br/>Serper, Nubela, PDL, Apollo"]
+  GGL["Google OAuth<br/>accounts.google.com"]
+
+  WEB -->|"/api/v1 + credentials"| AUTH
+  WEB --> LEADS
+  WEB --> SUBS
+  MOB -->|"/api/v1 + Bearer"| AUTH
+  MOB --> LEADS
+  MOB --> SUBS
+  AUTH --> DB
+  LEADS --> DB
+  LEADS -.->|fallback| FALL
+  SUBS --> DB
+  CHAT --> DB
+  LEADS --> PROV
+  AUTH -.-> GGL
+  LEADS -.-> REDIS
+```
+
+### Use cases
+
+```mermaid
+flowchart LR
+  VISIT(("Visitor"))
+  USER(("Registered User"))
+  PRO(("PRO Subscriber"))
+  ADMIN(("Admin"))
+  SYS(("External Providers"))
+
+  subgraph UC["LeadPulse AI Platform"]
+    direction TB
+    U1["Browse landing, features, pricing"]
+    U2["Sign up / Sign in (email or Google)"]
+    U3["Run targeted lead scans"]
+    U4["Search, filter and sort leads"]
+    U5["View lead dossier and AI pitch"]
+    U6["Manage pipeline stages"]
+    U7["Export leads to CSV"]
+    U8["Submit bKash/Nagad payment (TrxID)"]
+    U9["View plan status and history"]
+    U10["Approve or reject payments"]
+  end
+
+  VISIT --> U1
+  VISIT --> U2
+  USER --> U2
+  USER --> U3
+  USER --> U4
+  USER --> U5
+  USER --> U6
+  USER --> U7
+  USER --> U9
+  PRO --> U3
+  PRO --> U8
+  ADMIN --> U10
+  SYS --> U3
+```
+
+### Lead scan flow
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant Web as Next.js Web / Mobile
+  participant API as Express API
+  participant DB as Prisma SQLite
+  participant Prov as Serper / Nubela / PDL
+
+  User->>Web: Choose platform + keywords, Run Scan
+  Web->>API: POST /leads/scan (credentials)
+  API->>Prov: Discovery + enrichment
+  Prov-->>API: Profiles + intent signals
+  API->>API: Verify emails, score intent
+  API->>DB: Persist leads (bulk insert)
+  alt DB unavailable
+    API->>API: Fallback in-memory + disk store
+  end
+  API-->>Web: 200 Enriched leads
+  Web-->>User: Grid updates with new leads
+```
+
+### Subscription approval flow
+
+```mermaid
+sequenceDiagram
+  actor User
+  actor Admin
+  participant Web as Dashboard
+  participant API as Express API
+  participant DB as Prisma SQLite
+
+  User->>Web: Choose PRO, enter TrxID
+  Web->>API: POST /subscriptions/request
+  API->>DB: Create PENDING subscription
+  API-->>Web: 201 Pending
+  Admin->>Web: Open Subscription tab (admin view)
+  Web->>API: GET /subscriptions/admin/list
+  API-->>Web: Pending requests
+  Admin->>Web: Approve
+  Web->>API: PATCH /subscriptions/admin/:id
+  API->>DB: Transaction: subscription ACTIVE + user PRO (+30 days)
+  API-->>Web: 200 Activated
+  Web-->>Admin: Pending list refreshes
+```
+
+### Authentication flow
+
+```mermaid
+flowchart TD
+  START(["Sign in / Sign up"]) --> CHOICE{"Method?"}
+  CHOICE -->|Email + password| EMAIL["POST /auth/login or /auth/register"]
+  CHOICE -->|Google| GOOGLE["GET /auth/google (state cookie)"]
+  GOOGLE --> CONSENT["Google consent screen"]
+  CONSENT --> CALLBACK["GET /auth/google/callback"]
+  CALLBACK --> PROVISION{"User exists?"}
+  PROVISION -->|No| CREATE["Create user: password=null<br/>plan=FREE, subStatus=EXPIRED"]
+  PROVISION -->|Yes| ISSUE["Issue JWT"]
+  CREATE --> ISSUE
+  EMAIL --> ISSUE
+  ISSUE --> COOKIE["Set HTTP-only token cookie<br/>+ leadpulse_auth hint (client)"]
+  COOKIE --> DASH["Redirect to /dashboard"]
+  DASH --> GUARDS["requireAuth on protected APIs<br/>requireActiveSubscription for PRO features"]
+```
+
+### Data model
+
+```mermaid
+erDiagram
+  USER ||--o{ LEAD : "owns"
+  USER ||--o{ SUBSCRIPTION : "submits"
+
+  USER {
+    string id PK
+    string email UK
+    string password "bcrypt hash, nullable for OAuth"
+    string name
+    int credits
+    string plan "FREE | PRO | ENTERPRISE"
+    string subStatus "ACTIVE | EXPIRED | PENDING"
+    datetime subExpiresAt
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  LEAD {
+    string id PK
+    string userId FK
+    string name
+    string jobTitle
+    string company
+    string email
+    string verificationStatus
+    string sourcePlatform
+    string linkedinUrl
+    string domain
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  SUBSCRIPTION {
+    string id PK
+    string userId FK
+    string plan
+    float amount
+    string paymentMethod
+    string transactionId UK
+    string status "PENDING | ACTIVE | REJECTED | EXPIRED"
+    datetime startsAt
+    datetime expiresAt
+    datetime createdAt
+    datetime updatedAt
+  }
+```
+
+### Deployment
+
+```mermaid
+flowchart TB
+  subgraph Vercel["Vercel - Web"]
+    WEB["apps/web<br/>Next.js production build"]
+  end
+  subgraph Render["Render - API"]
+    API["apps/backend<br/>Express dist server"]
+    DBF["SQLite file<br/>prisma/dev.db"]
+  end
+  subgraph Devices["End users"]
+    BROWSER["Browser"]
+    PHONE["Expo Go / mobile build"]
+  end
+  REDIS[("Redis (optional)")]
+
+  BROWSER --> WEB
+  PHONE --> API
+  WEB -->|"NEXT_PUBLIC_API_URL + credentials"| API
+  API --> DBF
+  API -.->|"REDIS_URL set"| REDIS
+```
+
+---
+
 ## Design system
 
 - **Palette:** Warm Orange `#F47B35`, Midnight Navy `#10243B`, Cream `#FFF5E9`, Indigo `#6366F1` → Violet `#8B5CF6`.
