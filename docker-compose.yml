@@ -1,5 +1,5 @@
 ﻿# Optional services for local development.
-# The default SQLite setup needs none of this — Redis only enables the
+# The default setup needs none of this - Redis only enables the
 # BullMQ scan queue. Start it with: docker compose up -d redis
 # Then set REDIS_URL=redis://localhost:6379 in apps/backend/.env and
 # restart the API; queue logs will confirm "BullMQ Queue initialised".

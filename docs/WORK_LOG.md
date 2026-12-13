@@ -116,6 +116,18 @@ The requested Next.js/PostgreSQL subscription spec was adapted to the actual sta
 
 ---
 
+## Phase 16 — PostgreSQL (Supabase) migration (2026-12-13)
+
+- ORM upgraded from SQLite to **PostgreSQL via Supabase** (Prisma remains the ORM; `prisma` was already a devDependency):
+  - `prisma/schema.prisma` datasource switched to `provider = "postgresql"` with pooled `DATABASE_URL` (`:6543?pgbouncer=true`, transaction mode for the running app) and `DIRECT_URL` (`:5432`, session mode for migrations/`db push`).
+  - Credentials live only in the gitignored `apps/backend/.env`; committed examples contain placeholders only.
+  - Schema applied with `prisma db push` (already in sync); Prisma Client regenerated.
+  - Model shapes unchanged (String status columns backed by TS const-object enums), so no application code churn was needed beyond config/log/health strings (`type: 'PostgreSQL'`).
+- Password security verified: bcryptjs hashing at rest (10 salt rounds), JWT + HTTP-only cookies, rate limiting on auth endpoints.
+- Installed Supabase agent skills (`npx skills add supabase/agent-skills`) into `.agents/skills/` (`supabase`, `supabase-postgres-best-practices`) for future AI-assisted database work.
+- Deploy configs updated: `render.yaml` now expects pooled/direct Postgres URLs via secrets (no more `file:./dev.db`), root/backend `.env.example` document both URLs.
+- Verified end-to-end on PostgreSQL: health reports `PostgreSQL` connected; unit tests 10/10; test-auth 15/15; API probe 17/17; verify-full-stack 26/26; premium tester re-provisioned as PRO/ACTIVE in the new database.
+
 ## Verification baseline (current)
 
 | Check | Result |

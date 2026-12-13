@@ -1,12 +1,12 @@
 # LeadPulse Backend — Express + TypeScript API
 
-REST API for LeadPulse AI: lead discovery/enrichment, user accounts, chat, and the bKash/Nagad subscription system. For the full project history, see [`docs/WORK_LOG.md`](../../docs/WORK_LOG.md) at the repo root. Persistence is **Prisma ORM with SQLite**; Redis/BullMQ is optional.
+REST API for LeadPulse AI: lead discovery/enrichment, user accounts, chat, and the bKash/Nagad subscription system. For the full project history, see [`docs/WORK_LOG.md`](../../docs/WORK_LOG.md) at the repo root. Persistence is **Prisma ORM with PostgreSQL** (Supabase pooler URLs; see Environment below); Redis/BullMQ is optional.
 
 ## Stack
 
 - **Runtime:** Node.js (ESM-friendly CommonJS build via `tsc`), Express 4
 - **Language:** TypeScript (strict)
-- **ORM/DB:** Prisma 5 + SQLite (`DATABASE_URL="file:./dev.db"`)
+- **ORM/DB:** Prisma 5 + PostgreSQL via Supabase (`DATABASE_URL` pooled on `:6543?pgbouncer=true`, `DIRECT_URL` direct on `:5432` for migrations)
 - **Auth:** bcryptjs password hashing + JWT (Bearer token or HTTP-only `token` cookie), optional Google OAuth2 (`/auth/google`)
 - **Validation:** Zod schemas (`src/validations/`)
 - **Queue (optional):** BullMQ + Redis — disabled automatically when `REDIS_URL` is empty
@@ -17,7 +17,7 @@ REST API for LeadPulse AI: lead discovery/enrichment, user accounts, chat, and t
 npm install
 copy .env.example .env        # Windows (cp on macOS/Linux)
 npm run prisma:generate
-npm run prisma:push           # creates prisma/dev.db
+npm run prisma:push           # syncs schema to the Supabase Postgres database
 npm run dev                   # tsx watch → http://localhost:5001/api/v1
 ```
 
@@ -28,7 +28,7 @@ npm run dev                   # tsx watch → http://localhost:5001/api/v1
 | `npm run start`    | Production server from `dist/`                    |
 | `npm run test`     | Unit tests (password/JWT/Zod/OAuth helpers, node:test via tsx) |
 | `npm run test:auth`| End-to-end auth + subscription lifecycle checks   |
-| `npm run prisma:push`    | Sync schema to SQLite                           |
+| `npm run prisma:push`    | Sync schema to PostgreSQL (via `DIRECT_URL`)    |
 | `npm run prisma:migrate` | Create/apply a migration                        |
 | `npm run prisma:studio`  | Open Prisma Studio                                |
 | `npm run prisma:seed`    | Seed data                                       |
@@ -41,7 +41,8 @@ Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redi
 
 | Variable          | Required | Notes                                             |
 | ----------------- | -------- | ------------------------------------------------- |
-| `DATABASE_URL`    | yes      | SQLite file URL, e.g. `file:./dev.db`             |
+| `DATABASE_URL`    | yes      | Pooled Postgres URL (`:6543?pgbouncer=true`) for the running app |
+| `DIRECT_URL`      | yes      | Direct Postgres URL (`:5432`) for Prisma migrations/`db push` |
 | `JWT_SECRET`      | prod     | Signing secret — set a strong value in production |
 | `JWT_EXPIRES_IN`  | no       | Default `7d`                                      |
 | `ADMIN_EMAILS`    | prod     | Comma-separated admin allowlist for subscription approvals (unset = dev fallback) |
@@ -58,7 +59,7 @@ Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redi
 - **Lead** — prospect record (`name`, `jobTitle`, `company`, `email`, `verificationStatus`, `sourcePlatform`, `linkedinUrl`, `domain`) owned by a user.
 - **Subscription** — payment request: `userId`, `plan`, `amount`, `paymentMethod` (`bkash|nagad|gateway`), unique `transactionId`, `status` (`PENDING|ACTIVE|REJECTED|EXPIRED`), `startsAt`/`expiresAt`.
 
-> SQLite has no native Prisma enums, so enum-like fields are plain `String` columns backed by TypeScript const objects in `src/types/index.ts` (`PlanType`, `SubStatus`, `SubscriptionStatus`, `PaymentMethod`).
+> Enum-like fields are plain `String` columns backed by TypeScript const objects in `src/types/index.ts` (`PlanType`, `SubStatus`, `SubscriptionStatus`, `PaymentMethod`) — this keeps domain types identical across databases and serializes cleanly over the API.
 
 ## API surface (`/api/v1`)
 

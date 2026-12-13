@@ -31,7 +31,8 @@ export const env = {
   API_PREFIX: process.env.API_PREFIX || '/api/v1',
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:3000',
   CORS_ORIGINS: Array.from(new Set([...defaultAllowedOrigins, ...configuredOrigins])),
-  DATABASE_URL: process.env.DATABASE_URL || 'file:./dev.db',
+  DATABASE_URL: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db',
+  DIRECT_URL: process.env.DIRECT_URL || process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db',
   JWT_SECRET: process.env.JWT_SECRET || 'dev-only-secret-change-me',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   ADMIN_EMAILS: (process.env.ADMIN_EMAILS || '')

@@ -30,7 +30,7 @@ healthRouter.get('/', async (_req: Request, res: Response) => {
       database: {
         status: dbStatus,
         latencyMs: dbLatencyMs,
-        type: 'SQLite',
+        type: 'PostgreSQL',
       },
     },
   };

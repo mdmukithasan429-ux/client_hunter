@@ -1,6 +1,6 @@
 # LeadPulse AI — B2B Lead Intelligence Platform
 
-![Next.js](https://img.shields.io/badge/Next.js-16.5-black?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19.1-61DAFB?logo=react) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript) ![Prisma](https://img.shields.io/badge/Prisma_SQLite-5.22-2D3748?logo=prisma) ![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs)
+![Next.js](https://img.shields.io/badge/Next.js-16.5-black?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19.1-61DAFB?logo=react) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript) ![Prisma](https://img.shields.io/badge/Prisma_PostgreSQL-5.22-2D3748?logo=prisma) ![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs)
 
 LeadPulse AI discovers, enriches, verifies, and helps you reach out to B2B prospects in real time. It is a **monorepo** with a Next.js web app, a React Native mobile app, and an Express/TypeScript API sharing one data layer.
 
@@ -10,7 +10,7 @@ LeadPulse AI discovers, enriches, verifies, and helps you reach out to B2B prosp
 | ------------------ | ----------------- | ---------------------------------------------------------- |
 | Web app            | `apps/web`        | **Next.js 16 (App Router)** + React 19 + Tailwind CSS 3.4  |
 | Mobile app         | `apps/mobile`     | React Native (Expo 54) + TypeScript + NativeWind           |
-| API backend        | `apps/backend`    | Express + TypeScript + Prisma ORM + SQLite                 |
+| API backend        | `apps/backend`    | Express + TypeScript + Prisma ORM + PostgreSQL                 |
 
 > The web frontend was migrated from a static HTML/CSS/JS prototype to Next.js. All routes are now React components (`/`, `/signin`, `/signup`, `/dashboard`), Tailwind is compiled at build time (no CDN), and legacy `.html` URLs redirect permanently.
 
@@ -40,7 +40,7 @@ apps/
 │   └── src/theme/     Dark/light palettes + ThemeContext
 │
 └── backend/           Express + TypeScript API (port 5001)
-    ├── prisma/        User, Lead, Subscription (SQLite; TS const-object enums)
+    ├── prisma/        User, Lead, Subscription (PostgreSQL/Supabase; TS const-object enums)
     ├── src/routes/    health, users, leads, chat, auth, subscriptions
     ├── src/controllers/ lead scan/stream, user, chat (Gemini), auth, subscription
     ├── src/middleware/ auth guards (auto-downgrade), error handler, logging
@@ -52,7 +52,7 @@ scripts/               QA tooling (verify-full-stack, probe-api, test-auth, crea
 qa-screenshots/        Visual QA captures (desktop/mobile/light/dark)
 ```
 
-**Request flow:** Next.js web / mobile app → `http://localhost:5001/api/v1/*` (HTTP-only auth cookie + Bearer) → Express controllers → Prisma (SQLite) with in-memory/disk fallback → optional BullMQ queue when Redis is configured.
+**Request flow:** Next.js web / mobile app → `http://localhost:5001/api/v1/*` (HTTP-only auth cookie + Bearer) → Express controllers → Prisma (PostgreSQL) with in-memory/disk fallback → optional BullMQ queue when Redis is configured.
 
 ---
 
@@ -74,7 +74,7 @@ flowchart LR
     SUBS["Subscriptions<br/>request, status, admin"]
     CHAT["Nova Chat<br/>Gemini, 20s timeout"]
   end
-  DB[("Prisma + SQLite<br/>dev.db")]
+  DB[("Prisma + PostgreSQL<br/>Supabase")]
   FALL["Fallback store<br/>in-memory + data/leads.json"]
   REDIS[("Redis + BullMQ<br/>optional")]
   PROV["External providers<br/>Serper, Nubela, PDL, Apollo"]
@@ -142,7 +142,7 @@ sequenceDiagram
   actor User
   participant Web as Next.js Web / Mobile
   participant API as Express API
-  participant DB as Prisma SQLite
+  participant DB as Prisma PostgreSQL
   participant Prov as Serper / Nubela / PDL
 
   User->>Web: Choose platform + keywords, Run Scan
@@ -166,7 +166,7 @@ sequenceDiagram
   actor Admin
   participant Web as Dashboard
   participant API as Express API
-  participant DB as Prisma SQLite
+  participant DB as Prisma PostgreSQL
 
   User->>Web: Choose PRO, enter TrxID
   Web->>API: POST /subscriptions/request
@@ -260,7 +260,7 @@ flowchart TB
   end
   subgraph Render["Render - API"]
     API["apps/backend<br/>Express dist server"]
-    DBF["SQLite file<br/>prisma/dev.db"]
+    DBF["PostgreSQL (Supabase)<br/>users · leads · subscriptions"]
   end
   subgraph Devices["End users"]
     BROWSER["Browser"]
@@ -296,7 +296,7 @@ flowchart TB
 
 ## Quick start
 
-### 1) Backend (API + Prisma + SQLite)
+### 1) Backend (API + Prisma + PostgreSQL)
 
 ```bash
 cd apps/backend
@@ -307,7 +307,7 @@ npm run prisma:push
 npm run dev                   # http://localhost:5001/api/v1
 ```
 
-Key env: `DATABASE_URL="file:./dev.db"`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, optional `REDIS_URL` (empty = queue disabled), optional provider keys (`SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, …). See `apps/backend/README.md`.
+Key env: `DATABASE_URL` (Supabase pooled `:6543?pgbouncer=true`) + `DIRECT_URL` (direct `:5432` for migrations), `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, optional `REDIS_URL` (empty = queue disabled), optional provider keys (`SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, …). See `apps/backend/README.md`.
 
 ### 2) Web (Next.js, :3000)
 
@@ -364,7 +364,7 @@ npm run build:web       # Next.js production build
 npm run build:backend   # Prisma generate + tsc
 npm run lint:web        # ESLint (Next core-web-vitals + TS)
 npm run typecheck:web   # tsc --noEmit for the web app
-npm run prisma:push     # sync SQLite schema
+npm run prisma:push     # sync PostgreSQL schema (via DIRECT_URL)
 npm run test:backend    # backend unit tests (node:test via tsx)
 ```
 

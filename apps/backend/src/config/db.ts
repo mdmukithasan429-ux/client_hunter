@@ -15,7 +15,7 @@ export function setDbConnected(value: boolean): void {
 }
 
 export function resolveDatabaseUrl(): string {
-  return process.env.DATABASE_URL || env.DATABASE_URL || 'file:./dev.db';
+  return process.env.DATABASE_URL || env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/leadpulse_db';
 }
 
 const activeDbUrl = resolveDatabaseUrl();
@@ -36,7 +36,7 @@ export async function connectDB(): Promise<boolean> {
   try {
     await prisma.$connect();
     isDbConnected = true;
-    console.log('[ok] SQLite database connected successfully via Prisma.');
+    console.log('[ok] PostgreSQL database connected successfully via Prisma.');
     return true;
   } catch (error: any) {
     isDbConnected = false;

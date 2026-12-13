@@ -1,8 +1,9 @@
 /**
  * LeadPulse AI - Common Type Definitions & Enums
- * SQLite/Prisma does not support native enums, so every "enum" is a
- * TypeScript const object plus a matching union type. The Prisma columns
- * themselves are plain String fields with matching @default values.
+ * Every "enum" is a TypeScript const object plus a matching union type, with
+ * plain String Prisma columns (matching @default values) underneath — this
+ * keeps the domain types identical across databases and serializes cleanly
+ * over the API.
  */
 
 export const EmailVerificationStatus = {

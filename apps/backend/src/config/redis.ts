@@ -3,7 +3,7 @@ import { env } from './env';
 
 /**
  * Shared IORedis connection for BullMQ and general caching.
- * Redis is optional for local SQLite development.
+ * Redis is optional for local development.
  */
 export const redisEnabled = Boolean(env.REDIS_URL);
 
