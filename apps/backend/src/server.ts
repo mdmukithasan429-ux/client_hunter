@@ -1,6 +1,6 @@
 ﻿import { createApp } from './app';
 import { env } from './config/env';
-import { connectDB, disconnectDB } from './config/db';
+import { connectDB, disconnectDB, isDbConnected, startDbReconnectLoop, stopDbReconnectLoop } from './config/db';
 import { redisConnection, redisEnabled } from './config/redis'; // initialise Redis (optional)
 import { leadWorker } from './queues/leadQueue'; // boot the BullMQ Worker when Redis is configured
 
@@ -20,6 +20,9 @@ async function bootstrap() {
     await connectDB();
   } catch (err) {
     console.warn('[warn] Non-fatal DB connection error during startup:', err);
+  }
+  if (!isDbConnected) {
+    startDbReconnectLoop();
   }
 
   const server = app.listen(env.PORT, () => {
@@ -46,6 +49,7 @@ async function bootstrap() {
         }
       } finally {
         // Always release the DB connection, even if a cleanup step fails.
+        stopDbReconnectLoop();
         await disconnectDB();
       }
       console.log('Process terminated gracefully.');

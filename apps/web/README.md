@@ -17,7 +17,7 @@ Production web application for LeadPulse AI. This replaces the former static HTM
 | `/` | `src/app/page.tsx` | Landing: hero, live preview, stats, features, how-it-works, platforms, CTA |
 | `/signin` | `src/app/signin/` | Sign-in form (loading state, inline errors, redirect to `/dashboard`) |
 | `/signup` | `src/app/signup/` | Registration form (8-char password rule, duplicate-email handling) |
-| `/dashboard?tab=discovery\|pipeline\|analytics\|subscription` | `src/app/dashboard/` | App workspace: scan, search/filter/sort, grid-table (paginated 24-at-a-time + skeleton loading), lead drawer, AI pitch, add prospect, integrations, pipeline board, analytics, subscription checkout (lazy-loaded) |
+| `/dashboard?tab=discovery\|pipeline\|analytics\|subscription` | `src/app/dashboard/` | App workspace (SSR-initialized leads): scan, search/filter/sort, grid-table (paginated 24-at-a-time + skeleton loading), lead drawer, AI pitch, add prospect, integrations, pipeline board, analytics, subscription checkout with admin approvals UI (lazy-loaded) |
 | `/auth/success` | `src/app/auth/success/page.tsx` | OAuth landing: records session hint, redirects to `/dashboard` |
 | `/features`, `/platforms`, `/how-it-works` | `src/app/<route>/page.tsx` | Marketing detail pages (shared content in `src/lib/site-content.ts`) |
 | `/pricing` | `src/app/pricing/` | Public pricing (Bengali plans) + FAQ |

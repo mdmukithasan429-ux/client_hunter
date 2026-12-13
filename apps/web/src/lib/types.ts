@@ -32,6 +32,7 @@ export interface AuthUser {
   plan: string;
   subStatus: string;
   subExpiresAt?: string | null;
+  isAdmin?: boolean;
 }
 
 export interface AuthResponse {

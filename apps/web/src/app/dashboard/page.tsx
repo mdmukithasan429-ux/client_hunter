@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { sampleLeads } from "@/lib/sample-leads";
+import type { Lead } from "@/lib/types";
 import { DashboardClient } from "./dashboard-client";
 
 export const metadata: Metadata = {
@@ -21,10 +23,36 @@ function DashboardFallback() {
   );
 }
 
-export default function DashboardPage() {
+interface InitialLeads {
+  leads: Lead[];
+  source: "api" | "sample";
+}
+
+async function loadInitialLeads(): Promise<InitialLeads> {
+  const configured =
+    process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+  const base = configured.replace(/\/+$/, "").replace(/\/api\/v\d+$/i, "") + "/api/v1";
+  try {
+    const response = await fetch(`${base}/leads?limit=100`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`Leads request failed (${response.status})`);
+    const json = (await response.json()) as { data?: Lead[] | { data?: Lead[] } };
+    const leads = Array.isArray(json.data)
+      ? json.data
+      : Array.isArray(json.data?.data)
+        ? json.data.data
+        : [];
+    if (leads.length > 0) return { leads, source: "api" };
+  } catch {
+    // API unreachable at render time — client will retry live data on mount.
+  }
+  return { leads: sampleLeads, source: "sample" };
+}
+
+export default async function DashboardPage() {
+  const initial = await loadInitialLeads();
   return (
     <Suspense fallback={<DashboardFallback />}>
-      <DashboardClient />
+      <DashboardClient initialLeads={initial.leads} initialSource={initial.source} />
     </Suspense>
   );
 }

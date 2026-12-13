@@ -11,6 +11,7 @@ export type AuthUser = {
   email: string;
   plan?: string;
   credits?: number;
+  isAdmin?: boolean;
   [key: string]: unknown;
 };
 

@@ -59,6 +59,7 @@ export interface AuthUser {
   plan: string;
   subStatus: string;
   subExpiresAt?: Date | null;
+  isAdmin?: boolean;
 }
 
 declare global {

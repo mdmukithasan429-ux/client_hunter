@@ -62,7 +62,7 @@ qa-screenshots/        Visual QA captures (desktop/mobile/light/dark)
 - **Themes:** dark (default) / light via `data-theme` (web, persisted, applied pre-hydration) and `ThemeContext` (mobile). Light palettes use navy-on-cream with deepened muted text.
 - **Tailwind:** production build via PostCSS on web (`npm run build:web`); NativeWind v4 on mobile. No CDN scripts anywhere.
 - **Motion:** view enter/leave + staggered panels in the dashboard, scroll reveals on landing (shared observer), card entrances on auth pages — all gated by `prefers-reduced-motion`.
-- **Performance:** Turbopack dev/build, route skeleton `loading.tsx` files, paginated lead rendering (24 at a time), lazy-loaded subscription panel, gzip-compressed API responses, serialized async disk writes in the fallback store.
+- **Performance:** Turbopack dev/build, SSR-initialized dashboard data (server-fetched leads, no client waterfall), route skeleton `loading.tsx` files, paginated lead rendering (24 at a time), lazy-loaded subscription panel, gzip-compressed API responses, serialized async disk writes in the fallback store, DB reconnect loop at boot.
 - **SEO (web):** canonical/OG/Twitter metadata, JSON-LD, robots policy (landing indexed; app/auth `noindex`), semantic landmarks, skip link, focus-visible rings, ARIA tabs/dialogs.
 
 ---
@@ -128,7 +128,7 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 | GET | `/auth/me` | Current user |
 | POST | `/subscriptions/request` | Submit bKash/Nagad TrxID (PENDING) |
 | GET | `/subscriptions/status` | Plan, status, remaining days, history |
-| GET/PATCH | `/subscriptions/admin/*` | Admin list/approve/reject (ADMIN_EMAILS allowlist) |
+| GET/PATCH | `/subscriptions/admin/*` | Admin list/approve/reject (ADMIN_EMAILS allowlist, in-dashboard admin UI) |
 
 ---
 

@@ -227,6 +227,7 @@ function normalizeAuthResult(raw: unknown, email: string, name?: string): AuthRe
     name: String(userValue.name || name || email.split('@')[0] || 'Workspace'),
     email: String(userValue.email || email),
     plan: (userValue.plan as string) || undefined,
+    isAdmin: Boolean(userValue.isAdmin),
     credits: typeof userValue.credits === 'number' ? userValue.credits : undefined,
   };
   return { token: tokenValue, user };
@@ -304,6 +305,7 @@ export const authApi = {
           name: String(obj.name || ''),
           email: String(obj.email || ''),
           plan: obj.plan as string | undefined,
+          isAdmin: Boolean(obj.isAdmin),
           credits: typeof obj.credits === 'number' ? obj.credits : undefined,
         };
       }

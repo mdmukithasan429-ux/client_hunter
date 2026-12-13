@@ -32,14 +32,48 @@ if (env.isDev) {
   global.prisma = prisma;
 }
 
-export async function connectDB(): Promise<void> {
+export async function connectDB(): Promise<boolean> {
   try {
     await prisma.$connect();
     isDbConnected = true;
     console.log('[ok] SQLite database connected successfully via Prisma.');
+    return true;
   } catch (error: any) {
     isDbConnected = false;
     console.warn('[warn] DB unreachable - running in in-memory + disk persistence mode.', error?.message || error);
+    return false;
+  }
+}
+
+let reconnectTimer: NodeJS.Timeout | null = null;
+
+/**
+ * Keep retrying the DB connection in the background until it succeeds, so a
+ * database that starts (or recovers) after boot is picked up automatically
+ * instead of leaving the circuit breaker stuck in fallback mode forever.
+ */
+export function startDbReconnectLoop(intervalMs = 5000): void {
+  if (reconnectTimer || isDbConnected) return;
+  reconnectTimer = setInterval(async () => {
+    if (isDbConnected) {
+      if (reconnectTimer) clearInterval(reconnectTimer);
+      reconnectTimer = null;
+      return;
+    }
+    console.log('[info] Retrying database connection…');
+    const ok = await connectDB();
+    if (ok && reconnectTimer) {
+      clearInterval(reconnectTimer);
+      reconnectTimer = null;
+    }
+  }, intervalMs);
+  reconnectTimer.unref?.();
+}
+
+export function stopDbReconnectLoop(): void {
+  if (reconnectTimer) {
+    clearInterval(reconnectTimer);
+    reconnectTimer = null;
   }
 }
 

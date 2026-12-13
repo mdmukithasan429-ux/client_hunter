@@ -47,6 +47,7 @@ function publicUser(user: { id: string; email: string; plan: string; subStatus: 
     email: user.email,
     plan: user.plan,
     subStatus: user.subStatus,
+    isAdmin: env.ADMIN_EMAILS.length === 0 || env.ADMIN_EMAILS.includes(user.email.toLowerCase()),
   };
 }
 

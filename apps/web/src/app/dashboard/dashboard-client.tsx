@@ -171,7 +171,13 @@ function BarRow({ label, value, max, color = "#6366F1" }: { label: string; value
   );
 }
 
-export function DashboardClient() {
+export function DashboardClient({
+  initialLeads,
+  initialSource = "sample",
+}: {
+  initialLeads?: Lead[];
+  initialSource?: "api" | "sample";
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab");
@@ -180,9 +186,9 @@ export function DashboardClient() {
   const switchTimer = useRef<number | null>(null);
 
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [leads, setLeads] = useState<Lead[]>(sampleLeads);
-  const [source, setSource] = useState<"sample" | "api">("sample");
-  const [loading, setLoading] = useState(true);
+  const [leads, setLeads] = useState<Lead[]>(initialLeads ?? sampleLeads);
+  const [source, setSource] = useState<"sample" | "api">(initialSource);
+  const [loading, setLoading] = useState(initialSource !== "api");
   const [query, setQuery] = useState("");
   const [preset, setPreset] = useState<string>("all");
   const [sort, setSort] = useState("score");
@@ -223,6 +229,8 @@ export function DashboardClient() {
   }, []);
 
   useEffect(() => {
+    // SSR already delivered live API data — skip the duplicate client fetch.
+    if (initialSource === "api") return;
     let cancelled = false;
     void (async () => {
       try {
@@ -243,7 +251,7 @@ export function DashboardClient() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialSource]);
 
   useEffect(() => {
     try {
@@ -1147,7 +1155,7 @@ export function DashboardClient() {
 
           {activeTab === "subscription" && (
             <section id="view-subscription" role="tabpanel" aria-label="Subscription">
-              <SubscriptionPanel notify={notify} />
+              <SubscriptionPanel notify={notify} isAdmin={Boolean(user?.isAdmin)} />
             </section>
           )}
         </div>

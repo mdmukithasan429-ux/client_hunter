@@ -3,6 +3,7 @@ import type {
   AuthUser,
   Lead,
   SubscriptionPlan,
+  SubscriptionRecord,
   SubscriptionStatus,
   PaymentMethod,
 } from "./types";
@@ -51,21 +52,34 @@ function errorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+type ApiInit = RequestInit & { timeoutMs?: number };
+
+async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
+  const { timeoutMs = 15000, ...requestInit } = init;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
+      ...requestInit,
+      signal: controller.signal,
       credentials: "include",
       headers: {
         Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...init.headers,
+        ...(requestInit.body ? { "Content-Type": "application/json" } : {}),
+        ...requestInit.headers,
       },
       cache: "no-store",
     });
   } catch (cause) {
-    throw new ApiError("Network unavailable. Is the API running on port 5001?", 0, cause);
+    const timedOut = cause instanceof DOMException && cause.name === "AbortError";
+    throw new ApiError(
+      timedOut ? "Request timed out. Please try again." : "Network unavailable. Is the API running on port 5001?",
+      0,
+      cause,
+    );
+  } finally {
+    clearTimeout(timer);
   }
 
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
@@ -151,6 +165,7 @@ export interface ScanInput {
 
 export async function scanLeads(input: ScanInput): Promise<Lead[]> {
   const data = await apiFetch<{ leads?: Lead[] }>("/leads/scan", {
+    timeoutMs: 90000,
     method: "POST",
     body: JSON.stringify({
       userId: input.userId,
@@ -164,6 +179,18 @@ export async function scanLeads(input: ScanInput): Promise<Lead[]> {
 }
 
 export const subscriptionApi = {
+  async adminList(): Promise<SubscriptionRecord[]> {
+    const data = await apiFetch<SubscriptionRecord[]>("/subscriptions/admin/list");
+    return Array.isArray(data) ? data : [];
+  },
+
+  async adminAction(id: string, action: "approve" | "reject"): Promise<unknown> {
+    return apiFetch(`/subscriptions/admin/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action }),
+    });
+  },
+
   async status(): Promise<SubscriptionStatus> {
     return apiFetch<SubscriptionStatus>("/subscriptions/status");
   },

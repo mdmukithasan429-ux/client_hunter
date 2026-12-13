@@ -6,6 +6,16 @@ import { verifyToken } from '../utils/jwt';
 import { AuthUser, SubStatus } from '../types';
 import { env } from '../config/env';
 
+
+function computeIsAdmin(email: string): boolean {
+  // Empty allowlist = dev fallback (any authenticated user is treated as admin).
+  return env.ADMIN_EMAILS.length === 0 || env.ADMIN_EMAILS.includes(email.toLowerCase());
+}
+
+function withAdmin<T extends AuthUser>(user: T): T {
+  return { ...user, isAdmin: computeIsAdmin(user.email) };
+}
+
 const userSelect = {
   id: true,
   email: true,
@@ -26,19 +36,19 @@ async function resolveAuthUser(claims: AuthUser): Promise<AuthUser> {
       select: userSelect,
     });
     if (dbUser) {
-      return {
+      return withAdmin({
         id: dbUser.id,
         email: dbUser.email,
         name: dbUser.name,
         plan: dbUser.plan,
         subStatus: dbUser.subStatus,
         subExpiresAt: dbUser.subExpiresAt,
-      };
+      });
     }
   } catch {
     // DB unreachable - keep the claims carried by the token.
   }
-  return claims;
+  return withAdmin(claims);
 }
 
 /**
@@ -88,7 +98,7 @@ export async function syncExpiredSubscription(user: AuthUser): Promise<AuthUser>
     current = { ...current, subStatus: SubStatus.EXPIRED };
   }
 
-  return current;
+  return withAdmin(current);
 }
 
 /** Require a valid bearer token or `token` cookie. Attaches `req.user`. */

@@ -41,6 +41,7 @@ Health check: `GET http://localhost:5001/api/v1/health`
 | `DATABASE_URL`    | yes      | SQLite file URL, e.g. `file:./dev.db`             |
 | `JWT_SECRET`      | prod     | Signing secret — set a strong value in production |
 | `JWT_EXPIRES_IN`  | no       | Default `7d`                                      |
+| `ADMIN_EMAILS`    | prod     | Comma-separated admin allowlist for subscription approvals (unset = dev fallback) |
 | `REDIS_URL`       | no       | Empty = queue disabled, scans run synchronously   |
 | `CORS_ORIGIN`     | no       | Extra allowed origins (comma-separated)           |
 | `SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, `APOLLO_API_KEY`, `PROXYCURL_API_KEY` | no | Live enrichment/search/chat providers |
@@ -83,6 +84,7 @@ Error contract: `{ success:false, status, message, errors?|details? }` — valid
 - **Shutdown:** SIGTERM/SIGINT closes HTTP, then the BullMQ worker and Redis (if any), and always disconnects Prisma (`finally`), with a 10s force-exit guard.
 - **Upstream calls:** Serper pagination catches per-page; Gemini chat is raced against a 20s timeout so a hung provider can't hang the client.
 - **Responses:** gzip compression on all JSON (lead payloads shrink ~10×); disk fallback writes are serialized through an async write chain so they never block the event loop or interleave.
+- **DB resilience:** if the initial connection fails, a background reconnect loop retries every 5s until the database is reachable (circuit breaker clears automatically).
 - **Queue:** with `REDIS_URL` set, scans enqueue to BullMQ (`lead-processing-queue`, exponential backoff); without it, scans run synchronously.
 
 ## Project layout
