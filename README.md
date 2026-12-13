@@ -387,7 +387,7 @@ Full development history: [`docs/WORK_LOG.md`](docs/WORK_LOG.md).
 ## Deployment
 
 - **Web:** `vercel.json` builds `apps/web` (`npm --prefix apps/web run build`, output `apps/web/.next`). Set `NEXT_PUBLIC_API_URL` to the deployed API and `NEXT_PUBLIC_SITE_URL` to the web domain.
-- **API:** `render.yaml` (`apps/backend`, Prisma generate + `db push` at build).
+- **API:** `render.yaml` (`apps/backend`, Prisma generate + `db push` at build). Optional Redis for the BullMQ queue: `docker compose up -d redis` locally, `REDIS_URL` on Render.
 - Set a strong `JWT_SECRET` everywhere; never commit `.env`.
 
 ### Google sign-in setup (optional)

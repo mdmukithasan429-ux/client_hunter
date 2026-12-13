@@ -100,6 +100,14 @@ The requested Next.js/PostgreSQL subscription spec was adapted to the actual sta
 - `trust proxy` for correct client IPs behind Render/Vercel.
 - New backend unit suite (`apps/backend/tests/auth-utils.test.ts`, `node:test` via tsx): password hashing, JWT claims/tamper rejection, Zod schema behavior, Google OAuth URL building — **10/10 passing** (`npm run test:backend` from the root).
 
+## Phase 15 — Root files & Redis hardening (2026-12-13)
+
+- `docker-compose.yml` completed: append-only persistence, `redis-cli ping` healthcheck, documented local usage (`docker compose up -d redis`).
+- Root `.env.example` synced with backend (Google OAuth, `ADMIN_EMAILS`, `FRONTEND_URL`); `render.yaml` gained `REDIS_URL`/`GOOGLE_*`/`ADMIN_EMAILS`/`FRONTEND_URL` slots.
+- Redis reconnect strategy: exponential backoff capped at 30s, never terminal, throttled logging (the old give-up-after-5 behavior could strand the queue).
+- **Bug found & fixed by live testing:** with Redis enabled but unreachable, scan responses hung indefinitely because BullMQ's offline queue buffered the enqueue. Enqueue is now bounded by a 2s race — verified: dead-Redis scan completes in ~6.4s (was >192s hang), and a real in-memory Redis run processed the scan-notify job to 100% with DB inserts.
+- Queue worker log prefixes cleaned to ASCII tags.
+
 ## Phase 14 — Documentation sync (2026-12-13)
 
 - Root README: badges, repository/maintainer header, OAuth setup section, performance notes, accurate QA counts, author + license footer.

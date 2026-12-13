@@ -47,7 +47,7 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
     try {
       const { userId, jobTitle, location, industry, keywords, maxResults = 50 } = job.data;
 
-      console.log(`⚙️  [Job ${job.id}] Starting — userId="${userId}" | ` +
+      console.log(`[info] [Job ${job.id}] Starting — userId="${userId}" | ` +
         `jobTitle="${jobTitle}" | location="${location}" | industry="${industry}" | targetCount=${maxResults}`);
 
       // ── Step 1: Fetch leads via ScraperService ─────────────────────────────
@@ -123,7 +123,7 @@ async function processLeadScanJob(job: Job<LeadScanPayload>): Promise<EnrichedLe
 
       // If DB is disconnected, save to high-speed in-memory store and disk in <5ms
       if (!isDbConnected) {
-        console.log(`⚡ [Job ${job.id}] DB circuit breaker active — persisting ${enrichedLeads.length} leads to disk store.`);
+        console.log(`[info] [Job ${job.id}] DB circuit breaker active — persisting ${enrichedLeads.length} leads to disk store.`);
         for (const lead of enrichedLeads) {
           const existingIdx = inMemoryLeadStore.findIndex(
             (item) => item.linkedinUrl && lead.linkedinUrl && item.linkedinUrl.toLowerCase() === lead.linkedinUrl.toLowerCase()

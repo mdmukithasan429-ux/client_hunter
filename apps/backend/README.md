@@ -35,6 +35,8 @@ npm run dev                   # tsx watch → http://localhost:5001/api/v1
 
 Health check: `GET http://localhost:5001/api/v1/health`
 
+Optional Redis (BullMQ queue): from the repo root run `docker compose up -d redis`, set `REDIS_URL=redis://localhost:6379` in `.env`, and restart — the boot log confirms `BullMQ Queue "lead-processing-queue" initialised`. Without it, scans run synchronously.
+
 ## Environment
 
 | Variable          | Required | Notes                                             |

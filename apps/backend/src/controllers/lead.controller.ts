@@ -436,13 +436,20 @@ export class LeadController {
         }
       }
 
-      // Optionally queue background job if queue is running
+      // Optionally queue background job if queue is running.
+      // Bound the enqueue: with Redis unreachable, BullMQ's offline queue would
+      // otherwise buffer the command indefinitely and hang the scan response.
       try {
         if (leadQueue) {
-          await leadQueue.add('scan-notify', payload, {
-            jobId: `scan-${payload.userId}-${Date.now()}`,
-            removeOnComplete: true,
-          });
+          await Promise.race([
+            leadQueue.add('scan-notify', payload, {
+              jobId: `scan-${payload.userId}-${Date.now()}`,
+              removeOnComplete: true,
+            }),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('queue enqueue timed out (Redis unreachable)')), 2000),
+            ),
+          ]);
         }
       } catch (queueErr: any) {
         console.warn('[warn] Scan notification enqueue failed (scan results unaffected):', queueErr?.message);

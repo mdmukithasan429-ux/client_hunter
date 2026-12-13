@@ -13,14 +13,14 @@ export const redisConnection = redisEnabled
       maxRetriesPerRequest: null,
       // Keep alive to avoid idle disconnects from hosted Redis
       enableReadyCheck: false,
-      // Reconnect strategy
+      // Reconnect strategy: exponential backoff capped at 30s, never give up
+      // permanently (a Redis that starts later should be picked up). Logs are
+      // throttled so a long outage cannot spam the console.
       retryStrategy(times: number) {
-        if (times > 5) {
-          console.error('[error] Redis: too many reconnect attempts, giving up.');
-          return null;
+        const delay = Math.min(200 * 2 ** Math.min(times - 1, 8), 30000);
+        if (times <= 5 || times % 10 === 0) {
+          console.warn(`[warn] Redis: reconnecting in ${delay}ms (attempt ${times})`);
         }
-        const delay = Math.min(times * 200, 2000);
-        console.warn(`[warn] Redis: reconnecting in ${delay}ms (attempt ${times})`);
         return delay;
       },
     })
