@@ -1,6 +1,6 @@
 # LeadPulse Backend — Express + TypeScript API
 
-REST API for LeadPulse AI: lead discovery/enrichment, user accounts, chat, and the bKash/Nagad subscription system. Persistence is **Prisma ORM with SQLite**; Redis/BullMQ is optional.
+REST API for LeadPulse AI: lead discovery/enrichment, user accounts, chat, and the bKash/Nagad subscription system. For the full project history, see [`docs/WORK_LOG.md`](../../docs/WORK_LOG.md) at the repo root. Persistence is **Prisma ORM with SQLite**; Redis/BullMQ is optional.
 
 ## Stack
 

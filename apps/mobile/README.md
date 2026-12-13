@@ -1,6 +1,6 @@
 # LeadPulse Mobile — React Native (Expo) + TypeScript
 
-Mobile client for LeadPulse AI: landing, dashboard, leads, lead details, sign-in/sign-up, subscription checkout (bKash/Nagad), and settings. Styled with **NativeWind (Tailwind CSS v4-style utilities for React Native)** and **DM Sans**.
+Mobile client for LeadPulse AI: landing, dashboard, leads, lead details, sign-in/sign-up, subscription checkout (bKash/Nagad), and settings. For the full project history, see [`docs/WORK_LOG.md`](../../docs/WORK_LOG.md) at the repo root. Styled with **NativeWind (Tailwind CSS v4-style utilities for React Native)** and **DM Sans**.
 
 ## Stack
 

@@ -156,9 +156,12 @@ node scripts/verify-full-stack.mjs   # pages/assets 200, API health, auth flow, 
 node scripts/probe-api.mjs           # full API surface + error paths incl. malformed JSON (17 checks)
 node scripts/test-auth.mjs           # register → duplicate 409 → login → subscription lifecycle (15 checks)
 node scripts/create-premium-tester.mjs  # provision premium.tester@leadpulse.ai (PRO/ACTIVE) for manual E2E testing
+npm run test:backend                   # backend unit tests: password/JWT/Zod/OAuth helpers (10 checks)
 ```
 
 Visual captures: `qa-screenshots/` (landing/dashboard/auth × desktop/mobile × light/dark).
+
+Full development history: [`docs/WORK_LOG.md`](docs/WORK_LOG.md).
 
 ## Deployment
 

@@ -1,6 +1,6 @@
 # LeadPulse Web — Next.js + Tailwind CSS
 
-Production web application for LeadPulse AI. This replaces the former static HTML prototype (`apps/web-legacy` has been removed); all pages are now Next.js App Router routes with server-rendered marketing/auth shells and interactive client components for the dashboard.
+Production web application for LeadPulse AI. For the full project history, see [`docs/WORK_LOG.md`](../../docs/WORK_LOG.md) at the repo root. This replaces the former static HTML prototype (`apps/web-legacy` has been removed); all pages are now Next.js App Router routes with server-rendered marketing/auth shells and interactive client components for the dashboard.
 
 ## Stack
 

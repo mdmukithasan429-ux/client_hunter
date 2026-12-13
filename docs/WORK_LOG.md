@@ -1,0 +1,130 @@
+# LeadPulse AI — Complete Work Log
+
+Chronological record of the audit, migration, feature, hardening, and documentation work performed on this codebase. Newest work is appended at the bottom of each phase; commit hashes reference the Git history of [`mdmukithasan429-ux/client_hunter`](https://github.com/mdmukithasan429-ux/client_hunter).
+
+Maintained by **rhasan2026g-cell** (`rhasan2026g@gmail.com`).
+
+---
+
+## Phase 1 — Initial audit & local run (2026-12-11)
+
+- Explored the original static prototype (`index.html`, `dashboard.html`, `css/`, `js/`, `server/`) and ran it locally on `:3000`.
+- Deep code audit: frontend/backend config alignment, syntax checks (`node --check`), mojibake/encoding scan.
+- Fixes:
+  - Removed a hardcoded Serper API key fallback left in backend env config (now env-driven only).
+  - Cleaned garbled/mojibake strings across backend sources and UI copy.
+  - Added mobile navigation (hamburger) to the landing page; responsive CSS for small screens.
+  - Rewrote root/backend READMEs and `.env.example` for the first time.
+
+## Phase 2 — Monorepo restructure: React Native + TypeScript backend + Prisma/SQLite
+
+- Moved the static site into `apps/web-legacy/` and the API into `apps/backend/`.
+- Scaffolded **React Native (Expo) + TypeScript** app in `apps/mobile` with navigation, theme, API client, and Landing/Dashboard/Leads/Detail/Settings screens.
+- Migrated the backend to **Prisma + SQLite** (`DATABASE_URL="file:./dev.db"`):
+  - Replaced Postgres enums with TypeScript const-object enums (SQLite has no native enums).
+  - Redis/BullMQ made optional — the server boots and scans synchronously without it.
+  - Fixed Prisma error-handler typing and SQLite `skipDuplicates` incompatibility.
+- Root workspace scripts (`dev:backend`, `dev:mobile`, `prisma:*`) and deploy configs (`render.yaml`, `vercel.json`) aligned to the new layout.
+
+## Phase 3 — Auth & subscription system (Express/SQLite adaptation)
+
+The requested Next.js/PostgreSQL subscription spec was adapted to the actual stack (Express + TypeScript + Prisma/SQLite), as confirmed with the project owner:
+
+- Prisma schema extended: `User.plan/subStatus/subExpiresAt/password`, `Subscription` model (plan, amount, paymentMethod, unique transactionId, status, starts/expires).
+- Auth: bcryptjs hashing, JWT with plan/subStatus claims, HTTP-only cookies, Zod validation, duplicate-email `409`, invalid-credentials `401`.
+- Subscriptions: `POST /subscriptions/request` (PENDING, unique TrxID), `GET /subscriptions/status` (remaining days + history), admin approve/reject with +30-day activation and auto-downgrade of expired plans.
+- Frontend: sign-in/sign-up pages and dashboard subscription pricing (Bengali initially), bKash/Nagad checkout modal.
+- Verified end-to-end (register → duplicate 409 → login → request → duplicate-Trx 409 → approve → ACTIVE).
+
+## Phase 4 — Legacy web polish & mobile NativeWind (2026-12-11/12)
+
+- Tailwind CSS (CDN, later compiled) + DM Sans on the legacy site; inline SVG icons replacing all mojibake glyphs; light/dark themes with persisted toggle; navbar/font/spacing fixes; responsive passes.
+- Mobile app: NativeWind (Tailwind) setup, DM Sans loading, light/dark palettes, SignIn/SignUp/Subscription screens wired to the API with offline demo fallback.
+- Full-stack QA scripts created: `scripts/verify-full-stack.mjs`, `scripts/probe-api.mjs`, `scripts/test-auth.mjs`.
+
+## Phase 5 — Next.js migration (`apps/web`) — commit `fd3e6f8` (2026-12-12)
+
+- Replaced all static HTML with a **Next.js 16.5 + React 19 + TypeScript + Tailwind 3.4** App Router application:
+  - Routes: `/`, `/features`, `/platforms`, `/how-it-works`, `/pricing`, `/privacy`, `/terms`, `/signin`, `/signup`, `/dashboard`, `/auth/success`, custom 404. Legacy `.html` URLs redirect permanently.
+  - Dashboard rebuilt in React: discovery (scan/search/presets/filters/sort/grid-table/CSV), lead dossier drawer, AI pitch studio, add-prospect modal, integrations hub, drag-and-drop pipeline, computed analytics, subscription panel with checkout.
+  - Production Tailwind build via PostCSS (no CDN), `next/font` self-hosted fonts, dark/light themes, SEO/OG/JSON-LD.
+- `apps/web-legacy` removed; root scripts, `vercel.json`, `.env.example`, and verification tooling repointed to Next.js.
+
+## Phase 6 — Google OAuth (2026-12-12)
+
+- Backend: `GET /auth/providers`, `GET /auth/google` (state-cookie CSRF), `GET /auth/google/callback` (code exchange, profile fetch, find-or-create user, JWT cookie, redirect to `/auth/success`), `src/utils/google.ts` with timeouts.
+- Frontend: “Continue with Google” buttons on sign-in/sign-up that check provider availability and show a setup notice when unconfigured.
+- Activation requires real `GOOGLE_CLIENT_ID/SECRET` + redirect URI registration (documented in the root README).
+
+## Phase 7 — Performance & motion (2026-12-12/13)
+
+- **Turbopack** dev/build; route-level skeleton `loading.tsx`; in-dashboard skeleton cards; lead grid pagination (24 at a time); lazy-loaded subscription panel.
+- Shared single `IntersectionObserver` for scroll reveals; removed costly backdrop-blur from solid cards; view enter/leave transitions with staggered panels; all motion respects `prefers-reduced-motion`.
+- Backend: gzip compression, serialized async disk writes for the fallback store, SSR-initialized dashboard data (server-fetched leads, no client waterfall).
+
+## Phase 8 — Brand identity system — commit `20aa7e2` (2026-12-13)
+
+- New signature mark in `apps/web/src/components/brand-icon.tsx`: `LeadPulseIcon` (5 finishes: default/glass/gradient/mono/beacon, sonar rings, ECG pulse wave), `LeadPulseFeatureIcons` duotone suite, `BrandLogo` lockups (navbar/footer/auth/icon).
+- Integrated into header, footer, and auth shell; static `favicon.svg` redrawn to match; landing/features tiles use the new feature icons.
+- Mobile app icon generated from the mark (512×512 PNG) and wired into Expo `app.json` (icon, adaptive icon, splash).
+- Bug found & fixed during integration: storing client components in an array broke Flight serialization (`$undefined`) — solved with a client `FeatureIcon` switch component taking a serializable name.
+
+## Phase 9 — Admin guard & honest verification states — commit `fc63044` (2026-12-13)
+
+- `requireAdmin` middleware: subscription admin endpoints guarded by the `ADMIN_EMAILS` allowlist (403 for non-admins; dev fallback with one-time warning when unset). Verified live on an alt-port instance.
+- Pattern-guessed emails are now labeled `UNVERIFIED` (never `VERIFIED`); domain derivation uses saner brand words instead of whole scraped company strings; queue/shutdown failures are logged instead of swallowed.
+- In-dashboard **admin approvals UI**: pending requests with Approve/Reject, click-tested live (approval flow verified end-to-end).
+
+## Phase 10 — SSR, DB reconnect, API timeouts — commit `883905f` (2026-12-13)
+
+- Dashboard server-renders initial leads (`ƒ /dashboard`); client skips duplicate fetch when SSR data is live.
+- Background DB reconnect loop (5s) clears the circuit breaker automatically when the database recovers.
+- Frontend API requests time out gracefully (15s default, 90s for scans) via `AbortController`.
+- `isAdmin` exposed on `/auth/me` responses (web + mobile types).
+
+## Phase 11 — Cleanup — commit `3c7ae7b` (2026-12-13)
+
+- Removed dead duplicate `email-verifier.ts` + its orphan test (production uses `emailVerifier.service.ts`).
+- Removed ~3.4 MB of unreferenced legacy FontAwesome binaries.
+- Capped the in-memory fallback lead store at 500 entries (scan + queue paths).
+
+## Phase 12 — Branded auth pages — commit `061f687` (2026-12-13)
+
+- Sign-in/sign-up cards gained the centered `BrandLogo` auth lockup (theme-aware) and dual Google + Apple OAuth buttons (`GoogleBrandLogo`, `AppleBrandLogo`); Apple shows an honest setup notice until an Apple endpoint exists.
+- Real login flow re-verified in-browser with the premium tester after the redesign.
+
+## Phase 13 — Backend hardening + unit tests — commit `5a3932b` (2026-12-13)
+
+- Sliding-window **rate limiting** on auth endpoints (15/min/IP, `429` + `X-RateLimit-*` headers, verified live).
+- **Strict CORS**: configured origins + localhost (any port) + `*.vercel.app`; non-browser clients unaffected. Verified live.
+- `trust proxy` for correct client IPs behind Render/Vercel.
+- New backend unit suite (`apps/backend/tests/auth-utils.test.ts`, `node:test` via tsx): password hashing, JWT claims/tamper rejection, Zod schema behavior, Google OAuth URL building — **10/10 passing** (`npm run test:backend` from the root).
+
+## Phase 14 — Documentation sync (2026-12-13)
+
+- Root README: badges, repository/maintainer header, OAuth setup section, performance notes, accurate QA counts, author + license footer.
+- Sub-READMEs (web/backend/mobile) synced to final state: routes, env vars, admin guard, SSR/pagination, app icon, English USD pricing.
+- This work log added at `docs/WORK_LOG.md` and linked from the root README.
+
+---
+
+## Verification baseline (current)
+
+| Check | Result |
+| ----- | ------ |
+| Web lint + typecheck (Next ESLint) | ✅ clean |
+| Backend `tsc` + unit tests (`node:test`) | ✅ 10/10 |
+| Mobile `tsc` | ✅ clean |
+| Production build (Next.js, 12 routes) | ✅ |
+| `scripts/verify-full-stack.mjs` | ✅ 26/26 |
+| `scripts/probe-api.mjs` | ✅ 17/17 |
+| `scripts/test-auth.mjs` | ✅ 15/15 |
+| `scripts/create-premium-tester.mjs` | ✅ PRO/ACTIVE |
+
+## Known remaining items
+
+- **Google OAuth activation:** set `GOOGLE_CLIENT_ID/SECRET` (+ redirect URI) in `apps/backend/.env` — code is complete and guarded.
+- **Apple sign-in:** UI button exists with an honest notice; needs an Apple Developer setup + `/auth/apple` endpoint.
+- **`ADMIN_EMAILS`:** set in production so only admins can approve subscriptions (dev fallback allows any authenticated user).
+- **Provider keys:** live enrichment quality depends on `SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY` in `apps/backend/.env`.
+- **Git history note:** phases before `fd3e6f8` (2026-12-11 → 2026-12-12) were developed locally and landed in that single migration commit; this log reconstructs them from the session record.
