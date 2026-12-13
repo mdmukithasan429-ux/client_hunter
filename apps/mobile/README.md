@@ -40,6 +40,7 @@ Tabs: **Dashboard · Leads · Subscription · Settings**
 - Token-aware `apiFetch` (Bearer header + `credentials: 'include'`), typed `ApiError` with status, envelope unwrapping (`{data}`, `{data:{data}}`, arrays).
 - `authApi` (login/register/me/persist/logout) and `subscriptionApi` (request/status) map UI shapes to the backend contract (`paymentMethod: 'bkash'|'nagad'`, `plan: 'PRO'|'ENTERPRISE'`).
 - **Offline/demo fallback:** if the backend auth/subscription endpoints are unreachable (network/404/501), a local demo session is used so the app stays explorable; set `EXPO_PUBLIC_DEMO_AUTH=false` to surface raw errors.
+- **Ownership-scoped leads:** with a real account token, `GET /leads` returns only that account's leads (server-scoped); the demo/offline mode shows sample data instead.
 
 ## Run
 

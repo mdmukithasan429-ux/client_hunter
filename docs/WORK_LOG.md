@@ -181,6 +181,15 @@ Audited and repaired the discovery engine (`scraper.service`, scan endpoint, Bul
 - **Platform routing:** `normalizePlatform` no longer treats any string containing the letter "x" as Twitter (e.g. "Phoenix" → LinkedIn default; bare `x`/`x.com` still map to Twitter).
 - **Verified live:** engine E2E 12/12 — all six platforms (LinkedIn/Twitter/Upwork/Apollo/Custom/All) returned 5 leads each in 5.7–10.7s with DB ids and non-VERIFIED honest statuses, CRM PATCH on a fresh scan lead succeeded, rescan kept the DB pair-unique (0 duplicate URLs), SSE emitted progress, and the worker completed 6 queued jobs. Backend unit tests 31/31 (11 new engine parser/platform tests). One mid-verification `verify-full-stack` failure (11 web checks at status 0) was traced to the web process dying when its launching shell exited — not a code regression; restarted standalone, suite back to 26/26.
 
+## Phase 22 — README refresh (2026-12-13)
+
+Audited all four READMEs against the current codebase and corrected drift from Phases 18–21 (documentation only, no code changes):
+
+- Root `README.md`: QA counts updated (probe 17 → **30** checks, backend unit 10 → **31**); known-limitations now state saved/stage/notes persist in the database (localStorage is only the sample/offline fallback) and that admin = DB `isAdmin` and/or `ADMIN_EMAILS` with strict-admin CRM bypass semantics; architecture tree/diagrams updated (Admin tab + `/admin` routes, Nova chat in components, provider label corrected to Serper/Proxycurl-Nubela/PDL/Gemini, use-case **U11** for admin user management, lead dossier edit/delete); subscription-flow diagram now uses the Admin tab + `/admin/subscriptions` endpoints; scan-flow persistence reads "deduplicated upsert by profile URL"; ERD gained `User.isAdmin`/`disabled` and all Lead CRM fields (`phone`, `location`, `industry`, `companySize`, `intentSignal`, `confidence`, `pipelineStage`, `notes`, `saved` + unique note); quick-start env notes cover `rediss://` TLS, `ADMIN_EMAILS`, provider aliases, and no-hardcoded-keys; routes list completed (`/forgot-password`, `/reset-password`, `/auth/success`, dashboard tabs incl. admin); API reference gained the lead CRUD row and scoped-list filters.
+- `apps/backend/README.md`: project layout lists the admin router/controller and CRM validation schemas.
+- `apps/mobile/README.md`: documents server ownership-scoping for signed-in lead lists (demo mode stays sample-based).
+- Validated: all 7 Mermaid diagrams intact, code fences balanced in every README, no secret-shaped strings in committed docs, all referenced paths exist.
+
 ## Verification baseline (current)
 
 | Check | Result |

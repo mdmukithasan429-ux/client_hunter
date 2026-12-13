@@ -112,13 +112,13 @@ Error contract: `{ success:false, status, message, errors?|details? }` — valid
 src/
 ├── server.ts          bootstrap + graceful shutdown
 ├── app.ts             CORS, Helmet, cookie-parser, body parsers, routing
-├── routes/            health, users, leads, chat, auth, subscriptions
-├── controllers/       lead, user, chat, auth, subscription
+├── routes/            health, users, leads, chat, auth, subscriptions, admin
+├── controllers/       lead, user, admin, chat, auth, subscription
 ├── middleware/        auth guards, errorHandler, requestLogger, 404
 ├── services/          scraper.service (providers), emailVerifier
 ├── queues/            leadQueue (BullMQ, optional)
 ├── config/            env, db (Prisma singleton), redis (optional)
-├── validations/       Zod schemas (auth, subscriptions)
+├── validations/       Zod schemas (auth, subscriptions, crm + admin)
 ├── types/             const-object enums + AuthUser + Express Request augmentation
 └── utils/             jwt, password, auth (token extraction), google (OAuth), apiResponse, appError, localStore
 ```

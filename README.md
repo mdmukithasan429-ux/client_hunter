@@ -12,7 +12,7 @@ LeadPulse AI discovers, enriches, verifies, and helps you reach out to B2B prosp
 | Mobile app         | `apps/mobile`     | React Native (Expo 54) + TypeScript + NativeWind           |
 | API backend        | `apps/backend`    | Express + TypeScript + Prisma ORM + PostgreSQL                 |
 
-> The web frontend was migrated from a static HTML/CSS/JS prototype to Next.js. All routes are now React components (`/`, `/signin`, `/signup`, `/dashboard`), Tailwind is compiled at build time (no CDN), and legacy `.html` URLs redirect permanently.
+> The web frontend was migrated from a static HTML/CSS/JS prototype to Next.js. All routes are now React components (`/`, `/signin`, `/signup`, `/forgot-password`, `/reset-password`, `/dashboard`), Tailwind is compiled at build time (no CDN), and legacy `.html` URLs redirect permanently.
 
 ---
 
@@ -25,10 +25,10 @@ apps/
 │   │   ├── page.tsx            Landing (hero, preview, features, steps, platforms, CTA)
 │   │   ├── signin/ signup/     Auth forms (loading, inline errors, Google OAuth, cookie session)
 │   │   ├── features/ platforms/ how-it-works/ pricing/ privacy/ terms/  Detail + legal pages
-│   │   ├── dashboard/          SSR leads · Discovery · Pipeline · Analytics · Subscription (admin UI)
+│   │   ├── dashboard/          SSR leads · Discovery · Pipeline · Analytics · Subscription · Admin (admins only)
 │   │   ├── layout.tsx          Fonts (next/font), metadata, theme init
 │   │   └── globals.css         Tailwind + design tokens (dark/light)
-│   ├── src/components/         Header/footer, theme toggle, reveal, auth shell, subscription
+│   ├── src/components/         Header/footer, theme toggle, reveal, auth shell, subscription, admin panel, Nova chat
 │   ├── src/lib/                Typed API client, lead utils, sample fallback data
 │   ├── tailwind.config.ts      Brand palette (#F47B35 / #10243B / #FFF5E9), motion keyframes
 │   └── public/favicon.svg
@@ -41,8 +41,8 @@ apps/
 │
 └── backend/           Express + TypeScript API (port 5001)
     ├── prisma/        User, Lead, Subscription (PostgreSQL/Supabase; TS const-object enums)
-    ├── src/routes/    health, users, leads, chat, auth, subscriptions
-    ├── src/controllers/ lead scan/stream, user, chat (Gemini), auth, subscription
+    ├── src/routes/    health, users, leads, chat, auth, subscriptions, admin
+    ├── src/controllers/ lead scan/stream/bulk, user, admin, chat (Gemini), auth, subscription
     ├── src/middleware/ auth guards (auto-downgrade), error handler, logging
     ├── src/services/  Scraper/enrichment, email verification
     ├── src/queues/    BullMQ (optional; needs Redis)
@@ -77,7 +77,7 @@ flowchart LR
   DB[("Prisma + PostgreSQL<br/>Supabase")]
   FALL["Fallback store<br/>in-memory + data/leads.json"]
   REDIS[("Redis + BullMQ<br/>optional")]
-  PROV["External providers<br/>Serper, Nubela, PDL, Apollo"]
+  PROV["External providers<br/>Serper, Proxycurl/Nubela, PDL, Gemini"]
   GGL["Google OAuth<br/>accounts.google.com"]
 
   WEB -->|"/api/v1 + credentials"| AUTH
@@ -112,12 +112,13 @@ flowchart LR
     U2["Sign up / Sign in (email or Google)"]
     U3["Run targeted lead scans"]
     U4["Search, filter and sort leads"]
-    U5["View lead dossier and AI pitch"]
+    U5["View, edit and delete lead dossier, AI pitch"]
     U6["Manage pipeline stages"]
     U7["Export leads to CSV"]
     U8["Submit bKash/Nagad payment (TrxID)"]
     U9["View plan status and history"]
     U10["Approve or reject payments"]
+    U11["Manage users, plans and platform stats"]
   end
 
   VISIT --> U1
@@ -132,6 +133,7 @@ flowchart LR
   PRO --> U3
   PRO --> U8
   ADMIN --> U10
+  ADMIN --> U11
   SYS --> U3
 ```
 
@@ -150,7 +152,7 @@ sequenceDiagram
   API->>Prov: Discovery + enrichment
   Prov-->>API: Profiles + intent signals
   API->>API: Verify emails, score intent
-  API->>DB: Persist leads (bulk insert)
+  API->>DB: Persist leads (deduplicated upsert by profile URL)
   alt DB unavailable
     API->>API: Fallback in-memory + disk store
   end
@@ -172,11 +174,11 @@ sequenceDiagram
   Web->>API: POST /subscriptions/request
   API->>DB: Create PENDING subscription
   API-->>Web: 201 Pending
-  Admin->>Web: Open Subscription tab (admin view)
-  Web->>API: GET /subscriptions/admin/list
+  Admin->>Web: Open Admin tab
+  Web->>API: GET /admin/subscriptions?status=PENDING
   API-->>Web: Pending requests
   Admin->>Web: Approve
-  Web->>API: PATCH /subscriptions/admin/:id
+  Web->>API: PATCH /admin/subscriptions/:id
   API->>DB: Transaction: subscription ACTIVE + user PRO (+30 days)
   API-->>Web: 200 Activated
   Web-->>Admin: Pending list refreshes
@@ -214,6 +216,8 @@ erDiagram
     string password "bcrypt hash, nullable for OAuth"
     string name
     int credits
+    boolean isAdmin "DB admin flag"
+    boolean disabled
     string plan "FREE | PRO | ENTERPRISE"
     string subStatus "ACTIVE | EXPIRED | PENDING"
     datetime subExpiresAt
@@ -223,11 +227,20 @@ erDiagram
 
   LEAD {
     string id PK
-    string userId FK
+    string userId FK "unique with linkedinUrl"
     string name
     string jobTitle
     string company
     string email
+    string phone
+    string location
+    string industry
+    string companySize
+    string intentSignal
+    float confidence
+    string pipelineStage "discovered | qualified | contacted | won"
+    string notes
+    boolean saved
     string verificationStatus
     string sourcePlatform
     string linkedinUrl
@@ -284,7 +297,7 @@ flowchart TB
 - **Themes:** dark (default) / light via `data-theme` (web, persisted, applied pre-hydration) and `ThemeContext` (mobile). Light palettes use navy-on-cream with deepened muted text.
 - **Tailwind:** production build via PostCSS on web (`npm run build:web`); NativeWind v4 on mobile. No CDN scripts anywhere.
 - **Motion:** view enter/leave + staggered panels in the dashboard, scroll reveals on landing (shared observer), card entrances on auth pages — all gated by `prefers-reduced-motion`.
-- **Performance:** Turbopack dev/build, SSR-initialized dashboard data (server-fetched leads, no client waterfall), route skeleton `loading.tsx` files, paginated lead rendering (24 at a time), lazy-loaded subscription panel, gzip-compressed API responses, serialized async disk writes in the fallback store, DB reconnect loop at boot.
+- **Performance:** Turbopack dev/build, SSR-initialized dashboard data (server-fetched leads, no client waterfall), route skeleton `loading.tsx` files, paginated lead rendering (24 at a time), lazy-loaded subscription/admin panels, gzip-compressed API responses, serialized async disk writes in the fallback store, DB reconnect loop at boot.
 - **SEO (web):** canonical/OG/Twitter metadata, JSON-LD, robots policy (landing indexed; app/auth `noindex`), semantic landmarks, skip link, focus-visible rings, ARIA tabs/dialogs.
 
 ---
@@ -307,7 +320,7 @@ npm run prisma:push
 npm run dev                   # http://localhost:5001/api/v1
 ```
 
-Key env: `DATABASE_URL` (Supabase pooled `:6543?pgbouncer=true`) + `DIRECT_URL` (direct `:5432` for migrations), `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, Supabase server keys (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` — secret stays server-side only), optional `REDIS_URL` (empty = queue disabled), optional provider keys (`SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, …). See `apps/backend/README.md`.
+Key env: `DATABASE_URL` (Supabase pooled `:6543?pgbouncer=true`) + `DIRECT_URL` (direct `:5432` for migrations), `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, Supabase server keys (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` — secret stays server-side only), optional `REDIS_URL` (`rediss://` TLS for Upstash; empty = queue disabled), optional `ADMIN_EMAILS` (admin allowlist), optional provider keys (`SERPER_API_KEY`, `TAVILY_API_KEY`, `NUBELA_API_KEY`/`PROXYCURL_API_KEY`, `PDL_API_KEY`, `GEMINI_API_KEY`, `APOLLO_API_KEY`, …). No provider keys are hardcoded in source. See `apps/backend/README.md`.
 
 ### 2) Web (Next.js, :3000)
 
@@ -316,7 +329,7 @@ npm install                   # once, from repo root (workspaces)
 npm run dev:web               # http://localhost:3000
 ```
 
-Routes: `/` landing · `/features` · `/platforms` · `/how-it-works` · `/pricing` · `/privacy` · `/terms` · `/dashboard` (tabs via `?tab=`) · `/signin` · `/signup`. Set `NEXT_PUBLIC_API_URL` if the API isn't on localhost:5001. See `apps/web/README.md`.
+Routes: `/` landing · `/features` · `/platforms` · `/how-it-works` · `/pricing` · `/privacy` · `/terms` · `/dashboard` (tabs via `?tab=discovery|pipeline|analytics|subscription|admin` — admin tab admins only) · `/signin` · `/signup` · `/forgot-password` · `/reset-password` · `/auth/success`. Set `NEXT_PUBLIC_API_URL` if the API isn't on localhost:5001. See `apps/web/README.md`.
 
 ### 3) Mobile (Expo)
 
@@ -337,8 +350,9 @@ Base: `/api/v1`. Errors: `{ success:false, status, message, errors?|details? }` 
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
 | GET | `/health` | Liveness + DB status |
-| GET | `/leads?limit=&page=&q=` | List leads (DB or fallback store) |
-| POST | `/leads/scan` | Targeted multi-platform scan + enrichment |
+| GET | `/leads?limit=&page=&q=&pipelineStage=&saved=` | List leads (DB or fallback store; ownership-scoped for signed-in users) |
+| CRUD | `/leads`, `/leads/:id` | CRM lead CRUD (create forced UNVERIFIED; stage/saved/notes/edit/delete) |
+| POST | `/leads/scan` | Targeted multi-platform scan + enrichment (deduplicated persist, real DB ids in response; background worker verifies emails) |
 | GET | `/leads/stream` | SSE scan-progress stream |
 | CRUD | `/users` | User management (admin-only; requireAuth + requireAdmin) |
 | GET/PATCH/POST/DELETE | `/admin/stats`, `/admin/users`, `/admin/subscriptions` | Admin dashboard: platform counters, user CRUD (plan/credits/admin/disable), subscription oversight (admin-only) |
@@ -379,10 +393,10 @@ With backend + web running:
 
 ```bash
 node scripts/verify-full-stack.mjs   # pages/assets 200, API health, auth flow, mojibake scan (26 checks)
-node scripts/probe-api.mjs           # full API surface + error paths incl. malformed JSON (17 checks)
+node scripts/probe-api.mjs           # full API surface + admin/CRM/error paths incl. malformed JSON (30 checks)
 node scripts/test-auth.mjs           # register → duplicate 409 → login → subscription lifecycle (15 checks)
 node scripts/create-premium-tester.mjs  # provision premium.tester@leadpulse.ai (PRO/ACTIVE) for manual E2E testing
-npm run test:backend                   # backend unit tests: password/JWT/Zod/OAuth helpers (10 checks)
+npm run test:backend                   # backend unit tests: password/JWT/Zod/OAuth, CRM schemas, scan-engine parser (31 checks)
 ```
 
 Visual captures: `qa-screenshots/` (landing/dashboard/auth × desktop/mobile × light/dark).
@@ -405,8 +419,8 @@ Full development history: [`docs/WORK_LOG.md`](docs/WORK_LOG.md).
 
 - Redis/BullMQ is optional locally; without it scans run synchronously with disk fallback.
 - Live enrichment quality depends on provider API keys in `apps/backend/.env`.
-- Dashboard saved leads, pipeline stages, and notes persist in browser localStorage (per-device workspace state).
-- Subscription admin endpoints are guarded by the `ADMIN_EMAILS` allowlist (dev fallback: any authenticated user while unset).
+- Dashboard saved leads, pipeline stages, and notes persist in the database for DB-backed leads (browser localStorage is only a fallback cache for sample/local leads when signed out or offline).
+- Admin surfaces require an admin: DB `isAdmin` flag and/or the `ADMIN_EMAILS` allowlist (dev fallback: any authenticated user while the allowlist is unset — always set `ADMIN_EMAILS` in production). CRM ownership bypass uses strict admins only (DB flag/allowlist, never the dev fallback).
 
 ## Author
 
