@@ -439,6 +439,7 @@ export function AdminPanel({ notify, currentUserEmail }: AdminPanelProps) {
             </tbody>
           </table>
         </div>
+        <p className="mt-2 text-center text-xs text-ink-muted lg:hidden">Scroll sideways to see all columns →</p>
 
         <div className="mt-4 flex items-center justify-between text-sm">
           <span className="text-ink-muted">Page {usersPage} of {usersTotalPages}</span>

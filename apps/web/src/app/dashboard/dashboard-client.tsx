@@ -225,6 +225,7 @@ export function DashboardClient({
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [editFields, setEditFields] = useState<LeadInput & { name: string; company: string }>({ name: "", company: "" });
   const [showIntegrations, setShowIntegrations] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [dragLeadId, setDragLeadId] = useState<string | null>(null);
 
   const [scanPlatform, setScanPlatform] = useState("linkedin");
@@ -469,6 +470,12 @@ export function DashboardClient({
   }, [visibleTab, user?.isAdmin]);
 
   const savedCount = savedIds.size;
+  const activeFilterCount =
+    selectedPlatforms.length +
+    selectedIndustries.length +
+    selectedVerifications.length +
+    (phoneOnly ? 1 : 0) +
+    (preset !== "all" ? 1 : 0);
   const drawerLead = drawerLeadId ? leads.find((lead) => lead.id === drawerLeadId) ?? null : null;
   const pitchLead = pitchLeadId ? leads.find((lead) => lead.id === pitchLeadId) ?? null : null;
   const pitchText = pitchLead ? buildPitch(pitchLead, pitchChannel, offering) : "";
@@ -1059,7 +1066,18 @@ export function DashboardClient({
               </div>
 
               <div className="grid items-start gap-4 xl:grid-cols-[260px_1fr]">
-                <aside className="glass-panel p-4" aria-label="Lead filters">
+                <div className="xl:hidden">
+                  <button
+                    type="button"
+                    aria-expanded={filtersOpen}
+                    onClick={() => setFiltersOpen((value) => !value)}
+                    className="btn-secondary w-full"
+                  >
+                    {filtersOpen ? "Hide filters" : "Show filters"}
+                    {activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ""}
+                  </button>
+                </div>
+                <aside className={`glass-panel p-4 ${filtersOpen ? "" : "hidden"} xl:block`} aria-label="Lead filters">
                   <div className="flex items-center justify-between">
                     <h2 className="font-display text-base font-extrabold text-ink-primary">Filter Engine</h2>
                     <button
@@ -1331,7 +1349,8 @@ export function DashboardClient({
                       })}
                     </ul>
                   ) : (
-                    <div className="glass-panel mt-5 overflow-x-auto">
+                    <>
+                      <div className="glass-panel mt-5 overflow-x-auto">
                       <table className="w-full min-w-[760px] text-left text-sm">
                         <thead>
                           <tr className="border-b text-xs uppercase tracking-wide text-ink-muted" style={{ borderColor: "var(--app-border)" }}>
@@ -1348,9 +1367,9 @@ export function DashboardClient({
                             <tr key={lead.id} className="border-b last:border-0 transition hover:bg-accent-soft/40" style={{ borderColor: "var(--app-border)" }}>
                               <td className="px-5 py-4">
                                 <button type="button" onClick={() => setDrawerLeadId(lead.id)} className="flex items-center gap-3 text-left">
-                                  <span className="grid h-9 w-9 place-items-center rounded-lg text-xs font-extrabold text-white" style={{ background: avatarColor(lead.id || lead.name) }}>{initials(lead.name)}</span>
-                                  <span>
-                                    <span className="block font-bold text-ink-primary">{lead.name}</span>
+                                  <span className="grid h-9 w-9 shrink-0 self-center place-items-center rounded-lg text-xs font-extrabold text-white" style={{ background: avatarColor(lead.id || lead.name) }}>{initials(lead.name)}</span>
+                                  <span className="min-w-0">
+                                    <span className="block truncate font-bold text-ink-primary">{lead.name}</span>
                                     <span className="block text-ink-muted">{lead.jobTitle || "Decision Maker"}</span>
                                   </span>
                                 </button>
@@ -1367,6 +1386,8 @@ export function DashboardClient({
                         </tbody>
                       </table>
                     </div>
+                      <p className="mt-2 text-center text-xs text-ink-muted xl:hidden">Scroll sideways to see all columns →</p>
+                    </>
                   )}
                 </div>
                 {visibleCount < filtered.length && (
@@ -1698,20 +1719,20 @@ export function DashboardClient({
               {drawerLead.email && (
                 <a href={`mailto:${drawerLead.email}`} className="btn-secondary col-span-2 sm:col-span-1">Compose Email</a>
               )}
-              <button type="button" onClick={() => (editingLead ? setEditingLead(false) : startEdit(drawerLead))} className="btn-secondary col-span-2 sm:col-span-1">
+              <button type="button" onClick={() => (editingLead ? setEditingLead(false) : startEdit(drawerLead))} className="btn-secondary">
                 {editingLead ? "Close Edit Form" : "Edit Lead"}
               </button>
               {confirmDeleteLead ? (
                 <>
-                  <button type="button" onClick={() => void deleteLead(drawerLead)} className="btn-primary col-span-2 sm:col-span-1">
+                  <button type="button" onClick={() => void deleteLead(drawerLead)} className="btn-primary">
                     Confirm Delete
                   </button>
-                  <button type="button" onClick={() => setConfirmDeleteLead(false)} className="btn-secondary col-span-2 sm:col-span-1">
+                  <button type="button" onClick={() => setConfirmDeleteLead(false)} className="btn-secondary">
                     Keep Lead
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => setConfirmDeleteLead(true)} className="btn-secondary col-span-2 sm:col-span-1">
+                <button type="button" onClick={() => setConfirmDeleteLead(true)} className="btn-secondary">
                   Delete Lead
                 </button>
               )}

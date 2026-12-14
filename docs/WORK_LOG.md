@@ -266,6 +266,16 @@ Authenticated CDP device-emulation audit (375px phone / 768px tablet / 1440px de
 - **Backend log hygiene:** Redis/BullMQ worker error handlers now throttle repeated connection-error logging (first 3, then every 25th) — intermittent local DNS failures for the Upstash host were flooding the log while retries (exponential backoff capped 30s, bounded scan enqueue) already handled them correctly; DNS currently resolves and Redis connects normally.
 - **Final tests:** web lint/typecheck/build clean; backend `tsc` clean; unit 31/31, probe 32/32, test-auth 15/15, verify-full-stack 26/26 re-run green on the final build; both servers restarted healthy (direct + same-origin API).
 
+## Phase 31 — Dashboard mobile UX completion (2026-12-13)
+
+Authenticated CDP device-emulation pass over every dashboard surface at 375px (discovery, results, table view, bulk bar, drawer, add-prospect modal, AI pitch modal, integrations modal, analytics, subscription + checkout, admin) plus backend log inspection:
+
+- **Collapsible filters (mobile/tablet):** the Filter Engine panel (~700px tall) previously pushed all leads below the fold on phones. Below `xl` it is now collapsed by default behind a full-width **Show filters (N active)** toggle (active-count badge included); the sidebar remains always-visible at `xl`. Verified by re-screenshot: leads are immediately reachable on mobile, filters expand/collapse on tap.
+- **Table usability:** "Scroll sideways to see all columns →" hints (mobile/tablet only) under both the lead table and the admin users table, placed outside the scroll containers so they stay visible; lead-table avatar no longer stretches (`shrink-0 self-center`, name cell `min-w-0` + truncate).
+- **Drawer footer:** Edit/Delete now pair side-by-side at phone width instead of stacked full-width rows, saving vertical space in the 375px drawer (verified visually; all contact rows, chips, and actions fit with zero clipping).
+- **Backend log hygiene:** Redis connection-error and BullMQ worker-error handlers throttle repeated identical failures (first 3, then every 25th). Intermittent local DNS failures for the Upstash host had been flooding logs; retry/backoff and bounded scan enqueue already handled them correctly (DNS currently resolves; Redis reconnects normally).
+- **Verified:** bulk bar and add-modal measured exactly 343px wide at 375px; pitch/integrations/checkout/admin modals and panels fit at phone width; suites re-run green on the final build (web lint/typecheck/build, probe 32/32, test-auth 15/15, verify-full-stack 26/26; backend unit 31/31 earlier this pass).
+
 ## Verification baseline (current)
 
 | Check | Result |
