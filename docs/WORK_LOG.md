@@ -256,6 +256,16 @@ Complete final verification of every file and the GitHub state:
 - **Codebase QA (current HEAD, servers restarted on the final build):** backend `tsc` clean + unit **31/31**; web lint + typecheck + production build clean (incl. `/api/v1` same-origin route); mobile typecheck clean; probe **32/32**; test-auth **15/15**; verify-full-stack **26/26**; premium tester PRO/ACTIVE + admin; live scan sanity (5 DB-id leads, honest statuses); SEO endpoints (`/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/opengraph-image`) 200; direct API health and same-origin `/api/v1/health` both report PostgreSQL connected (same-origin health cosmetically reports `supabase.configured:false` because the bundled env loader doesn't resolve the backend `.env` paths — DB connectivity itself works).
 - **Known remaining items (unchanged, by design):** Google OAuth activation needs `GOOGLE_CLIENT_ID/SECRET` + redirect URI; Apple sign-in is a structured-503 stub; password-reset links are dev-logged until an email provider is wired; set `ADMIN_EMAILS` in production (locally locked to the premium tester); the Phase 19 Supabase project switch still awaits corrected connection strings from the dashboard (current working database retained).
 
+## Phase 30 — True-device responsive fixes: grid blowout, drawer/modal fit, admin tab scroll (2026-12-13)
+
+Authenticated CDP device-emulation audit (375px phone / 768px tablet / 1440px desktop, premium-tester session injected) found and fixed:
+
+- **Lead-grid track blowout (real defect):** implicit grid columns sized by item min-content pushed lead cards to 485px wide on a 375px viewport (measured `firstArticle` rect 485px, `docScrollWidth` 502). Fixed with explicit `grid-cols-1` (`minmax(0,1fr)`) tracks + `min-w-0` items on the lead grid, its skeleton, the pipeline board, and analytics grids. Re-measured: card 343px, `docScrollWidth` 375, drawer exactly 375×844 — all verified visually (drawer contact rows, chips wrap, footer actions stack cleanly).
+- **Admin tab visibility:** the auto-scroll effect ran before the Admin button rendered (button only appears once the async user load completes), leaving the active pill off-screen on mobile deep links. Effect now also depends on `user?.isAdmin`; verified pill visible with scroller offset applied, and the panel renders real stats at phone width.
+- **Header/tablet polish (from Phase 28 screenshots, verified again post-fix):** compact mobile header buttons + narrower user chip, smaller mobile tab padding, live-stats pill `2xl:`-only, scan form side-by-side from `md:`, filter groups 2-column on tablet.
+- **Backend log hygiene:** Redis/BullMQ worker error handlers now throttle repeated connection-error logging (first 3, then every 25th) — intermittent local DNS failures for the Upstash host were flooding the log while retries (exponential backoff capped 30s, bounded scan enqueue) already handled them correctly; DNS currently resolves and Redis connects normally.
+- **Final tests:** web lint/typecheck/build clean; backend `tsc` clean; unit 31/31, probe 32/32, test-auth 15/15, verify-full-stack 26/26 re-run green on the final build; both servers restarted healthy (direct + same-origin API).
+
 ## Verification baseline (current)
 
 | Check | Result |

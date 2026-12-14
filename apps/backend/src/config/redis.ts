@@ -33,8 +33,14 @@ if (redisConnection) {
     console.log('[ok] Redis connected successfully.');
   });
 
+  let redisErrorCount = 0;
   redisConnection.on('error', (err) => {
-    console.error('[error] Redis connection error:', err.message);
+    redisErrorCount += 1;
+    // Throttle during outages: every retry emits an error event, which would
+    // otherwise flood the log with identical DNS/connection failures.
+    if (redisErrorCount <= 3 || redisErrorCount % 25 === 0) {
+      console.error(`[error] Redis connection error (#{redisErrorCount}):`, err.message);
+    }
   });
 } else {
   console.log('[info] REDIS_URL not set. BullMQ queue disabled; scan endpoints will run synchronously/fallback mode.');

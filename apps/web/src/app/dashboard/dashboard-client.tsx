@@ -466,7 +466,7 @@ export function DashboardClient({
     document
       .querySelector(`[aria-controls="view-${visibleTab}"]`)
       ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [visibleTab]);
+  }, [visibleTab, user?.isAdmin]);
 
   const savedCount = savedIds.size;
   const drawerLead = drawerLeadId ? leads.find((lead) => lead.id === drawerLeadId) ?? null : null;
@@ -1191,7 +1191,7 @@ export function DashboardClient({
                   )}
 
                   {loading ? (
-                    <ul className="mt-5 grid gap-5 md:grid-cols-2 2xl:grid-cols-3" aria-busy="true" aria-label="Loading leads">
+                    <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3" aria-busy="true" aria-label="Loading leads">
                       {[0, 1, 2, 3, 4, 5].map((index) => (
                         <li key={index} className="glass-panel animate-pulse p-5" aria-hidden="true">
                           <div className="flex gap-3">
@@ -1231,12 +1231,12 @@ export function DashboardClient({
                       </button>
                     </div>
                   ) : viewMode === "grid" ? (
-                    <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       {filtered.slice(0, visibleCount).map((lead, index) => {
                         const saved = savedIds.has(lead.id);
                         const stage = effectiveStage(lead);
                         return (
-                          <li key={lead.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}>
+                          <li key={lead.id} className="min-w-0 animate-rise-in" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}>
                             <article
                               onClick={(event) => {
                                 if ((event.target as HTMLElement).closest("button, a, input, label, textarea, select")) return;
@@ -1396,13 +1396,13 @@ export function DashboardClient({
                 </div>
               </div>
 
-              <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {analytics.stages.map(({ stage }) => {
                   const stageLeads = leads.filter((lead) => effectiveStage(lead) === stage);
                   return (
                     <div
                       key={stage}
-                      className="glass-panel min-h-64 p-4"
+                      className="glass-panel min-h-64 min-w-0 p-4"
                       onDragOver={(event) => event.preventDefault()}
                       onDrop={(event) => {
                         event.preventDefault();
@@ -1451,7 +1451,7 @@ export function DashboardClient({
                 <SectionTitle hint="Computed live from the current workspace leads.">
                   <span id="analytics-heading">Market Intelligence & Pipeline Analytics</span>
                 </SectionTitle>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {[
                     ["Total Leads", String(analytics.total), "workspace volume"],
                     ["High Intent", String(analytics.highIntent), "score 90+"],
@@ -1467,7 +1467,7 @@ export function DashboardClient({
                 </div>
               </div>
 
-              <div className="mt-5 grid gap-5 lg:grid-cols-2">
+              <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <div className="glass-panel p-6">
                   <h3 className="font-display text-lg font-extrabold text-ink-primary">By Industry</h3>
                   <div className="mt-5 space-y-4">

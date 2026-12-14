@@ -262,6 +262,10 @@ leadWorker?.on('progress', (job, progress) => {
   console.log(`📊 [Worker] Job "${job.id}" — ${progress}%`);
 });
 
+let workerErrorCount = 0;
 leadWorker?.on('error', (err) => {
-  console.error('[error] [Worker] Unexpected worker error:', err);
+  workerErrorCount += 1;
+  if (workerErrorCount <= 3 || workerErrorCount % 25 === 0) {
+    console.error(`[error] [Worker] Unexpected worker error (#{workerErrorCount}):`, err);
+  }
 });
