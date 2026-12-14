@@ -422,6 +422,7 @@ Full development history: [`docs/WORK_LOG.md`](docs/WORK_LOG.md).
 - Redis/BullMQ is optional locally; without it scans run synchronously with disk fallback.
 - Live enrichment quality depends on provider API keys in `apps/backend/.env`.
 - Dashboard saved leads, pipeline stages, and notes persist in the database for DB-backed leads (browser localStorage is only a fallback cache for sample/local leads when signed out or offline).
+- On phones/tablets the dashboard lead filters start collapsed (Show/Hide toggle with active-filter count) so leads are reachable immediately; wide tables scroll horizontally with an on-screen hint.
 - Admin surfaces require an admin: DB `isAdmin` flag and/or the `ADMIN_EMAILS` allowlist (dev fallback: any authenticated user while the allowlist is unset — always set `ADMIN_EMAILS` in production). CRM ownership bypass uses strict admins only (DB flag/allowlist, never the dev fallback).
 
 ## Author

@@ -22,7 +22,7 @@ Tabs: **Dashboard · Leads · Subscription · Settings**
 | ------ | ------- |
 | `LandingScreen` | Hero, pipeline preview, feature grid; Sign In entry |
 | `SignInScreen` / `SignUpScreen` | Email/password auth with loading state, inline errors (Bengali + English friendly messages), duplicate-email handling |
-| `DashboardScreen` | Metrics, API status pill, recent activity, pipeline snapshot (pull-to-refresh) |
+| `DashboardScreen` | Metrics, API status pill, recent activity, pipeline snapshot computed live from API leads when online (sample values offline), pull-to-refresh |
 | `LeadsScreen` | Searchable lead list (API data when available, sample fallback offline) |
 | `LeadDetailScreen` | Contact details, notes, Compose Email / Open LinkedIn actions |
 | `SubscriptionScreen` | English pricing (Free $0 / PRO $9), current-plan status, bKash/Nagad TrxID submission |
