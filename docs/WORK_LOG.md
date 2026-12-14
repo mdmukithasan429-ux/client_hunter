@@ -248,6 +248,14 @@ Visual QA at real device widths using CDP device emulation (375×844 phone, 768�
 - **Copy honesty:** results count no longer claims all leads are "verified" (`Showing N B2B leads`); pipeline subtitle updated from browser-storage wording to CRM persistence (Phase 20).
 - **Verified by re-screenshot:** phone dashboard header/tabs/scan panel, tablet scan form + 2-column filters, analytics stat stacking, subscription active-tab visibility. Suites re-run green: web lint/typecheck/build, backend unit 31/31, probe 32/32, test-auth 15/15, verify-full-stack 26/26.
 
+## Phase 29 — Final whole-codebase check (2026-12-14)
+
+Complete final verification of every file and the GitHub state:
+
+- **GitHub condition:** repo `mdmukithasan429-ux/client_hunter`, branch `main` in sync with `origin/main` (0 ahead / 0 behind at check time), clean working tree. 250 tracked files (web 60, backend 53, mobile 33, vendored `.agents` skills 40, QA screenshots, configs/docs). No real `.env` tracked (backend `.env` is gitignored); secret scan of the tracked tree is clean — only `[YOUR-PASSWORD]` placeholders and the localhost dev fallback URL in source defaults. The previously hardcoded Serper key is gone from the tree (it remains in pre-Phase-21 git history — rotate it, as with all credentials pasted in chat during earlier phases). Hygiene: generated `apps/web/tsconfig.tsbuildinfo` untracked and `*.tsbuildinfo` added to `.gitignore`.
+- **Codebase QA (current HEAD, servers restarted on the final build):** backend `tsc` clean + unit **31/31**; web lint + typecheck + production build clean (incl. `/api/v1` same-origin route); mobile typecheck clean; probe **32/32**; test-auth **15/15**; verify-full-stack **26/26**; premium tester PRO/ACTIVE + admin; live scan sanity (5 DB-id leads, honest statuses); SEO endpoints (`/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/opengraph-image`) 200; direct API health and same-origin `/api/v1/health` both report PostgreSQL connected (same-origin health cosmetically reports `supabase.configured:false` because the bundled env loader doesn't resolve the backend `.env` paths — DB connectivity itself works).
+- **Known remaining items (unchanged, by design):** Google OAuth activation needs `GOOGLE_CLIENT_ID/SECRET` + redirect URI; Apple sign-in is a structured-503 stub; password-reset links are dev-logged until an email provider is wired; set `ADMIN_EMAILS` in production (locally locked to the premium tester); the Phase 19 Supabase project switch still awaits corrected connection strings from the dashboard (current working database retained).
+
 ## Verification baseline (current)
 
 | Check | Result |

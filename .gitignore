@@ -3,6 +3,7 @@ node_modules/
 apps/*/node_modules/
 
 # Build artifacts
+*.tsbuildinfo
 dist/
 apps/*/dist/
 apps/web/.next/
