@@ -276,6 +276,13 @@ Authenticated CDP device-emulation pass over every dashboard surface at 375px (d
 - **Backend log hygiene:** Redis connection-error and BullMQ worker-error handlers throttle repeated identical failures (first 3, then every 25th). Intermittent local DNS failures for the Upstash host had been flooding logs; retry/backoff and bounded scan enqueue already handled them correctly (DNS currently resolves; Redis reconnects normally).
 - **Verified:** bulk bar and add-modal measured exactly 343px wide at 375px; pitch/integrations/checkout/admin modals and panels fit at phone width; suites re-run green on the final build (web lint/typecheck/build, probe 32/32, test-auth 15/15, verify-full-stack 26/26; backend unit 31/31 earlier this pass).
 
+## Phase 32 — Whole-website responsive audit (all remaining pages) (2026-12-13)
+
+Extended the Phase 28/31 true-device audit (CDP `Emulation.setDeviceMetricsOverride`, 375×844 phone + 768×1024 tablet) to every remaining page: landing (top/mid/bottom incl. telemetry graph, stats, CTA, footer), features, platforms, how-it-works, pricing, privacy, terms, sign-up, forgot-password, reset-password, custom 404, plus light-theme landing/dashboard at phone width.
+
+- **Result: no code defects found on the static/auth pages.** Every page measures `scrollWidth == innerWidth` (zero horizontal overflow); heroes wrap cleanly, feature/platform/step cards stack correctly, pricing cards and legal text fit, auth cards fit with all actions visible, the 404 and footer layout are clean, and the light theme renders with full contrast (incl. the Nova brand FAB on light card surfaces). The earlier “clipped at 375px” appearance in plain `--window-size` screenshots was confirmed as a headless-Chrome minimum-window-width artifact (layout clamped ~500px, screenshot cropped) — true device-metric layouts were correct throughout; the only genuine layout defects in the whole audit were the Phase 30 dashboard grid blowout and the Phase 31 filter-panel height, both already fixed and re-verified.
+- No code changes were required this pass; the deliverable is the verified evidence (15 CDP captures inspected) recorded here. Suites remain green on the current build (Phase 31: probe 32/32, verify-full-stack 26/26, web lint/typecheck/build).
+
 ## Verification baseline (current)
 
 | Check | Result |
