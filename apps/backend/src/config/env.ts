@@ -44,6 +44,7 @@ const defaultAllowedOrigins = [
   'https://app.codernest.cloud',
   'https://codernest.cloud',
   'https://lead-collect-tool-mu.vercel.app',
+  'https://leadtool.codernesthq.online',
   ...(frontendOrigin ? [frontendOrigin] : []),
 ];
 
