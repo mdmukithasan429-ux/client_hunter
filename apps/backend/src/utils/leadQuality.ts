@@ -13,7 +13,14 @@ export const BLOCKED_KEYWORDS = [
   'celebrity', 'influencer', 'mega', 'fortune 500', 'fortine 500',
   'government', 'gov', 'university', 'college', 'news', 'media',
   'aggregator', 'directory', 'listing', 'jobs', 'career',
+  'politician', 'public figure', 'artist', 'musician', 'actor',
 ];
+
+export const BLOCKED_NAMES = new Set([
+  'bill gates', 'elon musk', 'satya nadella', 'jeff bezos', 'mark zuckerberg',
+  'tim cook', 'sundar pichai', 'jensen huang', 'sam altman', 'paul graham',
+  'vitalik buterin', 'jack dorsey', 'larry page', 'sergey brin', 'warren buffett',
+]);
 
 export const SMB_MAX_SIZE = 200;
 
@@ -60,6 +67,10 @@ export function isBlockedLead(input: {
   // mega-enterprise size guard
   const size = (input.companySize || '').toLowerCase();
   if (size.includes('500+') || size.includes('enterprise') || size.includes('fortune')) return true;
+  // high-profile individual names (celebrity/CEO/billionaire blocklist)
+  const nameLower = (input.name ?? '').toLowerCase().trim();
+  if (nameLower && BLOCKED_NAMES.has(nameLower)) return true;
+
   return false;
 }
 

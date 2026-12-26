@@ -10,6 +10,8 @@ describe('leadQuality smoke', () => {
   it('blocks celebrities/enterprises/gov/edu/media', () => {
     const samples = [
       { name: 'Satya Nadella', company: 'Microsoft', domain: 'microsoft.com', companySize: '500+' },
+      { name: 'Elon Musk', company: 'X', domain: 'x.com', companySize: '500+' },
+      { name: 'Bill Gates', company: 'Foundation', domain: 'gatesfoundation.org', companySize: '500+' },
       { name: 'Foo', company: 'Gov Agency', domain: 'foo.gov', companySize: '1-10' },
       { name: 'Bar', company: 'University', domain: 'bar.edu', companySize: '1-10' },
       { name: 'Baz', company: 'Local Plumber', domain: 'localplumber.com', companySize: '1-10' },

@@ -1167,13 +1167,16 @@ export const scraperService = {
         if (leads.length >= count) break;
         const leadUrlKey = (realLead.linkedinUrl || '').toLowerCase().trim();
         if (leadUrlKey && !seenUrls.has(leadUrlKey)) {
-          seenUrls.add(leadUrlKey);
-          leads.push({ ...realLead, verificationStatus: 'UNVERIFIED' });
+          if (!isBlockedLead({ name: realLead.name, company: realLead.company, domain: realLead.domain, url: realLead.linkedinUrl, companySize: realLead.companySize })) {
+            seenUrls.add(leadUrlKey);
+            leads.push({ ...realLead, verificationStatus: 'UNVERIFIED' });
+          }
         }
       }
     }
 
-    const finalLeads = leads.slice(0, count);
+    const filteredLeads = leads.filter((l) => !isBlockedLead({ name: l.name, company: l.company, domain: l.domain, url: l.linkedinUrl, companySize: l.companySize }));
+    const finalLeads = filteredLeads.slice(0, count);
     console.log(`[ok] [ScraperService] Successfully gathered ${finalLeads.length} leads for platform "${platformLabel}".`);
     return finalLeads;
   },
