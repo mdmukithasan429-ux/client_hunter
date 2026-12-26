@@ -39,3 +39,5 @@ Thumbs.db
 
 # Legacy/local helpers
 push.bat
+.vercel
+.env*

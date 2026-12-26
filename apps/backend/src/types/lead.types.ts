@@ -30,5 +30,12 @@ export interface EnrichedLead {
   intentCategory?: string;
   seniority?: string;
   pipelineStage?: string;
+  // Serper HOT lead pipeline fields
+  tier?: 'HOT' | 'WARM' | 'SKIP';
+  score?: number;
+  gapReason?: string;
+  mapsUrl?: string;
+  hasWebsite?: boolean;
+  socialOnlyWebsite?: boolean;
 }
 

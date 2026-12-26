@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { env } from '../config/env';
 import { LeadScanPayload, EnrichedLead } from '../types/lead.types';
+import { isBlockedLead, normalizeDomain, normalizeEmail, normalizePhone, dedupeBatch, scoreLead, tierFromScore, isSocialOnlyWebsite, hasRealWebsite } from '../utils/leadQuality';
 
 export class NubelaRateLimitError extends Error {
   public readonly retryAfterSeconds: number;
@@ -1038,6 +1039,26 @@ export const scraperService = {
       return uniqueOrganic;
     } catch (retryErr: any) {
       console.error(`[error] [ScraperService] Serper search error:`, retryErr.message);
+      return [];
+    }
+  },
+
+  /**
+   * Serper.dev Places Engine (primary source for local SMBs)
+   * POST https://google.serper.dev/places
+   */
+  async searchViaSerperPlaces(query: string, apiKey: string, city?: string, country?: string): Promise<any[]> {
+    const finalApiKey = apiKey?.trim() || (require('../config/env').env.SERPER_API_KEY);
+    if (!finalApiKey) return [];
+    try {
+      const res = await (require('axios').default).post(
+        'https://google.serper.dev/places',
+        { q: `${query} ${city || ''} ${country || ''}`.trim(), gl: 'us', hl: 'en' },
+        { headers: { 'X-API-KEY': finalApiKey, 'Content-Type': 'application/json' }, timeout: 10000 }
+      );
+      return Array.isArray(res.data?.places) ? res.data.places : [];
+    } catch (err: any) {
+      console.warn('[warn] Serper places failed:', err?.response?.status ?? err?.message);
       return [];
     }
   },
