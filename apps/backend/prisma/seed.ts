@@ -22,7 +22,25 @@ async function main() {
   });
   console.log(`✓ Created User: ${user.email} — ${user.credits} credits`);
 
-  // 2. Create sample leads attached to that user
+  // 2. One-time secure admin bootstrap from ADMIN_EMAILS env (never hardcoded)
+  const adminEmails = (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
+  for (const email of adminEmails) {
+    const adminUser = await prisma.user.upsert({
+      where: { email },
+      update: { isAdmin: true },
+      create: { email, plan: 'FREE', subStatus: 'EXPIRED', isAdmin: true },
+    });
+    console.log(`✓ Admin bootstrap: ${adminUser.email} — isAdmin=${adminUser.isAdmin}`);
+  }
+  if (adminEmails.length === 0) {
+    console.log('ℹ️  No ADMIN_EMAILS set — skipping admin bootstrap (set ADMIN_EMAILS in .env to create admins).');
+  }
+
+  // 3. Create sample leads attached to that user
   const sampleLeads = [
     {
       name: 'Sarah Jenkins',
@@ -57,11 +75,10 @@ async function main() {
   ];
 
   for (const lead of sampleLeads) {
-    const created = await prisma.lead.create({
-      data: {
-        userId: user.id,
-        ...lead,
-      },
+    const created = await prisma.lead.upsert({
+      where: { userId_linkedinUrl: { userId: user.id, linkedinUrl: lead.linkedinUrl } },
+      update: {},
+      create: { userId: user.id, ...lead },
     });
     console.log(`✓ Created Lead: ${created.name} — ${created.company}`);
   }
