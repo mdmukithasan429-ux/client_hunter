@@ -7,6 +7,17 @@ export const BLOCKED_DOMAINS = new Set([
   'wikipedia.org', 'linkedin.com', 'youtube.com', 'forbes.com', 'bloomberg.com',
   'cnn.com', 'bbc.com', 'reddit.com', 'github.com', 'indeed.com', 'glassdoor.com',
   'crunchbase.com', 'angel.co', 'techcrunch.com', 'theverge.com', 'wired.com',
+  // Mega-enterprise and big-tech domains: these companies are not SMB prospects.
+  'google.com', 'microsoft.com', 'apple.com', 'amazon.com', 'facebook.com', 'meta.com',
+  'netflix.com', 'nvidia.com', 'intel.com', 'ibm.com', 'oracle.com', 'adobe.com',
+  'salesforce.com', 'stripe.com', 'shopify.com', 'airbnb.com', 'uber.com', 'lyft.com',
+  'x.com', 'twitter.com', 'tiktok.com', 'snapchat.com', 'whatsapp.com', 'telegram.org',
+  'openai.com', 'anthropic.com', 'deepmind.com', 'tesla.com', 'spacex.com',
+  'ycombinator.com', 'figma.com', 'databricks.com', 'slack.com', 'zoom.us',
+  'hubspot.com', 'canva.com', 'atlassian.com', 'sap.com', 'dell.com', 'hp.com',
+  'samsung.com', 'sony.com', 'disney.com', 'nike.com', 'starbucks.com', 'mcdonalds.com',
+  'gatesfoundation.org', 'vercel.com', 'rippling.com', 'vaynermedia.com', 'greylock.com',
+  'scale.com', 'box.com', 'paloaltonetworks.com', 'crowdstrike.com',
 ]);
 
 export const BLOCKED_KEYWORDS = [
@@ -20,6 +31,14 @@ export const BLOCKED_NAMES = new Set([
   'bill gates', 'elon musk', 'satya nadella', 'jeff bezos', 'mark zuckerberg',
   'tim cook', 'sundar pichai', 'jensen huang', 'sam altman', 'paul graham',
   'vitalik buterin', 'jack dorsey', 'larry page', 'sergey brin', 'warren buffett',
+  'marc benioff', 'demis hassabis', 'brian chesky', 'alexandr wang', 'patrick collison',
+  'melanie perkins', 'dario amodei', 'reid hoffman', 'aaron levie', 'nikesh arora',
+  'george kurtz', 'guillermo rauch', 'pieter levels', 'elena rostova', 'michael chen',
+  'dylan field', 'ali ghodsi', 'stewart butterfield', 'shantanu narayen', 'tobias lütke',
+  'parker conrad', 'gary vaynerchuk', 'larry ellison', 'michael dell', 'michael sa dell',
+  'rupert murdoch', 'oprah winfrey', 'richard branson', 'ray dalio', 'ken griffin',
+  'steve ballmer', 'eric schmidt', 'susanne weng', 'susan wojcicki', 'yann lecun',
+  'geoffrey hinton', 'andrej karpathy', 'fei fei li', 'elon reeve musk', 'bill henry gates',
 ]);
 
 export const SMB_MAX_SIZE = 200;

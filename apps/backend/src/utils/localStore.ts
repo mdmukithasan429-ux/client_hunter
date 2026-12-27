@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { VERIFIED_REAL_LINKEDIN_LEADS } from '../services/scraper.service';
 
 const DATA_DIR = process.env.VERCEL
   ? path.join('/tmp', 'leadpulse-data')
@@ -21,7 +20,7 @@ export function loadLeadsFromDisk(): any[] {
     if (fs.existsSync(DATA_FILE)) {
       const content = fs.readFileSync(DATA_FILE, 'utf-8');
       const parsed = JSON.parse(content);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         return parsed;
       }
     }
@@ -29,32 +28,9 @@ export function loadLeadsFromDisk(): any[] {
     console.warn('[warn] Error reading local leads store:', err);
   }
 
-  // Fallback to verified real leads initial set
-  const initial = VERIFIED_REAL_LINKEDIN_LEADS.map((l, index) => ({
-    id: `lead_initial_${index + 1}`,
-    name: l.name,
-    jobTitle: l.jobTitle,
-    company: l.company,
-    email: l.email,
-    linkedinUrl: l.linkedinUrl,
-    domain: l.domain,
-    location: l.location,
-    region: l.region || 'North America',
-    industry: l.industry,
-    companySize: l.companySize || '51-200',
-    phone: l.phone || '+1 (415) 890-4421',
-    seniority: l.seniority || 'C-Level',
-    sourcePlatform: l.sourcePlatform || 'LinkedIn',
-    verificationStatus: l.verificationStatus || 'VERIFIED',
-    intentSignal: l.intentSignal,
-    intentCategory: l.intentCategory || 'tech_expansion',
-    confidence: l.confidence || 0.95,
-    pipelineStage: l.pipelineStage || 'discovered',
-    createdAt: new Date().toISOString(),
-  }));
-
-  saveLeadsToDisk(initial);
-  return initial;
+  // No synthetic seed data: leads come only from real Serper-powered scans.
+  saveLeadsToDisk([]);
+  return [];
 }
 
 // Serialized async writes: snapshots are stringified synchronously so callers
