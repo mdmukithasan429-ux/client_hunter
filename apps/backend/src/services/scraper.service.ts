@@ -510,6 +510,12 @@ export const scraperService = {
       const enriched = parseMultiPlatformResult(item, platformKey, rawQuery, industry, location);
       if (enriched && enriched.linkedinUrl) {
         const urlKey = enriched.linkedinUrl.toLowerCase().trim();
+        // Skip search-engine redirect wrappers and paywalled feed junk:
+        // these URLs carry no profile and pollute the lead table.
+        const lowerUrl = urlKey;
+        if (lowerUrl.includes('google.com/goto') || lowerUrl.includes('webcache.googleusercontent') || lowerUrl.includes('/url?q=')) {
+          continue;
+        }
         if (!seenUrls.has(urlKey)) {
           seenUrls.add(urlKey);
           leads.push(enriched);
