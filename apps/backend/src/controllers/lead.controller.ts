@@ -594,6 +594,7 @@ export class LeadController {
           id: `lead_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
           ...lead,
           createdAt: new Date().toISOString(),
+          isNew: existingIdx < 0, // Mark as new only if it's the first time seeing this URL
         };
         if (existingIdx >= 0) {
           inMemoryLeadStore[existingIdx] = { ...inMemoryLeadStore[existingIdx], ...formatted };
